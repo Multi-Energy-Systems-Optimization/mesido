@@ -94,23 +94,79 @@ class TestVaryingTemperature(TestCase):
         np.testing.assert_allclose(0.0, results[f"{rh_cheap_id}.Heat_source"])
 
     def test_1a_temperature_variation_with_compound_carriers(self):
-        """
-
-        """
+        """ """
         import models.unit_cases.case_1a.src.run_1a as run_1a
         from models.unit_cases.case_1a.src.run_1a import HeatProblemTvar
+
+        class HeatProblemTvarCompoundCarrier(HeatProblemTvar):
+
+            def temperature_regimes(self, carrier):
+                temperatures = []
+                if "temperature_options" in self.esdl_carriers[carrier]:
+                    temperatures = self.esdl_carriers[carrier]["temperature_options"]
+                return temperatures
 
         base_folder = Path(run_1a.__file__).resolve().parent.parent
 
         heat_problem = run_esdl_mesido_optimization(
-            HeatProblemTvar,
+            HeatProblemTvarCompoundCarrier,
             base_folder=base_folder,
             esdl_file_name="1a_with_compound_carriers.esdl",
             esdl_parser=ESDLFileParser,
             profile_reader=ProfileReaderFromFile,
             input_timeseries_file="timeseries_import.xml",
         )
-        print("Stop!")
+        results = heat_problem.extract_results()
+        parameters = heat_problem.parameters(0)
+
+        test = TestCase()
+        test.assertTrue(heat_problem.solver_stats["success"], msg="Optimisation did not succeed")
+        # Check that the highest supply temperature is selected
+        heat_to_discharge_test(heat_problem, results)
+        demand_matching_test(heat_problem, results)
+        carrier_id = "874321da-fdbf-4776-a8d3-2c6db01d3981"
+        np.testing.assert_allclose(results[f"{carrier_id}_temperature"], 85.0)
+        np.testing.assert_allclose(results[f"{carrier_id}_85.0"], 1.0)
+
+        # Check that the lowest return temperature is selected
+        carrier_ret_id = "300acabd-3dab-4c86-9453-74ec2c6e8a74"
+        np.testing.assert_allclose(results[f"{carrier_ret_id}_temperature"], 60.0)
+        np.testing.assert_allclose(results[f"{carrier_ret_id}_60.0"], 1.0)
+
+        demand_matching_test(heat_problem, results)
+        energy_conservation_test(heat_problem, results)
+        heat_to_discharge_test(heat_problem, results)
+
+        string_parameters = heat_problem.string_parameters(0)
+
+        for pipe in heat_problem.energy_system_components.get("heat_pipe", []):
+            heat_loss_opt = results[f"{pipe}__hn_heat_loss"]
+            carrier_id = string_parameters[f"{pipe}.carrier_id"]
+            temperature = results[f"{carrier_id}_temperature"]
+            heat_loss_calc = [
+                pipe_heat_loss(
+                    heat_problem,
+                    heat_problem.energy_system_options(),
+                    heat_problem.parameters(0),
+                    pipe,
+                    None,
+                    temp,
+                )
+                for temp in temperature
+            ]
+            np.testing.assert_allclose(heat_loss_opt, heat_loss_calc, atol=1.0e-6)
+
+        # Check max, min temperature of residual heat source is parsed from esdl
+        for asset_id in [
+            *heat_problem.energy_system_components.get("heat_source", []),
+        ]:
+            esdl_asset = heat_problem.esdl_assets[f"{asset_id}"]
+            np.testing.assert_equal(
+                esdl_asset.attributes["maxTemperature"], parameters[f"{asset_id}.max_temperature"]
+            )
+            np.testing.assert_equal(
+                esdl_asset.attributes["minTemperature"], parameters[f"{asset_id}.min_temperature"]
+            )
 
     def test_1a_temperature_variation(self):
         """

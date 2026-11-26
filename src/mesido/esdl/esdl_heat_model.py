@@ -929,7 +929,9 @@ class AssetToHeatComponent(_AssetToComponentBase):
 
         if isinstance(asset.in_ports[0].carrier, esdl.esdl.GasCommodity):
             return self.convert_gas_pipe(asset)
-        elif isinstance(asset.in_ports[0].carrier, esdl.esdl.HeatCommodity):
+        elif isinstance(
+            asset.in_ports[0].carrier, (esdl.esdl.CompoundCarrier, esdl.esdl.HeatCommodity)
+        ):
             return self.convert_heat_pipe(asset)
         else:
             logger.error(

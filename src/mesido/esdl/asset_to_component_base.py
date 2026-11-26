@@ -1049,6 +1049,8 @@ class _AssetToComponentBase:
         otherwise a dict with the flow nominals of both the primary and secondary side.
         """
 
+        heat_carriers = (esdl.HeatCommodity, esdl.CompoundCarrier)
+
         if (
             asset.in_ports is not None
             and asset.out_ports is not None
@@ -1083,11 +1085,11 @@ class _AssetToComponentBase:
         ):
             for port in [*asset.in_ports, *asset.out_ports]:
                 if isinstance(port.carrier, esdl.GasCommodity) or isinstance(
-                    port.carrier, esdl.HeatCommodity
+                    port.carrier, heat_carriers
                 ):
                     convert_density_units = 1.0
                     energy_reference_j_kg = 1.0
-                    if not isinstance(port.carrier, esdl.HeatCommodity):
+                    if not isinstance(port.carrier, heat_carriers):
                         convert_density_units = 1.0e3  # convert g/m3 to kg/m3 if needed
                         energy_reference_j_kg = get_energy_content(asset.name, port.carrier)
                     else:
@@ -1112,11 +1114,11 @@ class _AssetToComponentBase:
         elif asset.in_ports is not None and asset.out_ports is None and len(asset.in_ports) == 1:
             for port in asset.in_ports:
                 if isinstance(port.carrier, esdl.GasCommodity) or isinstance(
-                    port.carrier, esdl.HeatCommodity
+                    port.carrier, heat_carriers
                 ):
                     convert_density_units = 1.0
                     energy_reference_j_kg = 1.0
-                    if not isinstance(port.carrier, esdl.HeatCommodity):
+                    if not isinstance(port.carrier, heat_carriers):
                         convert_density_units = 1.0e3  # convert g/m3 to kg/m3 if needed
                         energy_reference_j_kg = get_energy_content(asset.name, port.carrier)
                     else:
@@ -1141,11 +1143,11 @@ class _AssetToComponentBase:
         elif asset.out_ports is not None and asset.in_ports is None and len(asset.out_ports) == 1:
             for port in asset.out_ports:
                 if isinstance(port.carrier, esdl.GasCommodity) or isinstance(
-                    port.carrier, esdl.HeatCommodity
+                    port.carrier, heat_carriers
                 ):
                     convert_density_units = 1.0
                     energy_reference_j_kg = 1.0
-                    if not isinstance(port.carrier, esdl.HeatCommodity):
+                    if not isinstance(port.carrier, heat_carriers):
                         convert_density_units = 1.0e3  # convert g/m3 to kg/m3 if needed
                         energy_reference_j_kg = get_energy_content(asset.name, port.carrier)
                     else:
@@ -1175,7 +1177,7 @@ class _AssetToComponentBase:
                 for port in asset.in_ports:
                     connected_port = port.connectedTo[0]
                     if isinstance(port.carrier, esdl.GasCommodity) or isinstance(
-                        port.carrier, esdl.HeatCommodity
+                        port.carrier, heat_carriers
                     ):
                         nominal_string = "Q_nominal"
                         convert_density_units = 1.0
@@ -1184,7 +1186,7 @@ class _AssetToComponentBase:
                             nominal_string += "_gas"
                             convert_density_units = 1.0e3  # convert g/m3 to kg/m3 if needed
                             energy_reference_j_kg = get_energy_content(asset.name, port.carrier)
-                        elif isinstance(port.carrier, esdl.HeatCommodity):
+                        elif isinstance(port.carrier, heat_carriers):
                             # heat_value / rho * minimum_dT => [J/m3K] / [kg/m3] * 1.0 [K] => [J/kg]
                             energy_reference_j_kg = HEAT_STORAGE_M3_WATER_PER_DEGREE_CELSIUS / 988.0
 
@@ -1237,7 +1239,7 @@ class _AssetToComponentBase:
         elif len(asset.in_ports) >= 2 and len(asset.out_ports) == 2:
             q_nominals = {}
             for p in asset.in_ports:
-                if isinstance(p.carrier, esdl.HeatCommodity):
+                if isinstance(p.carrier, heat_carriers):
                     out_port = None
                     for p2 in asset.out_ports:
                         if p2.name.lower().replace("out", "in") == p.name.lower():
@@ -1430,11 +1432,11 @@ class _AssetToComponentBase:
         Tuple with the supply and return temperature.
         """
 
-        heat_in_ports = [
-            port for port in asset.in_ports if isinstance(port.carrier, esdl.HeatCommodity)
-        ]
+        heat_carriers = (esdl.HeatCommodity, esdl.CompoundCarrier)
+
+        heat_in_ports = [port for port in asset.in_ports if isinstance(port.carrier, heat_carriers)]
         heat_out_ports = [
-            port for port in asset.out_ports if isinstance(port.carrier, esdl.HeatCommodity)
+            port for port in asset.out_ports if isinstance(port.carrier, heat_carriers)
         ]
         assert len(heat_in_ports) == 1 and len(heat_out_ports) == 1
 
@@ -1492,12 +1494,10 @@ class _AssetToComponentBase:
         -------
         dict with all the temperatures.
         """
-
-        heat_in_ports = [
-            port for port in asset.in_ports if isinstance(port.carrier, esdl.HeatCommodity)
-        ]
+        heat_carriers = (esdl.HeatCommodity, esdl.CompoundCarrier)
+        heat_in_ports = [port for port in asset.in_ports if isinstance(port.carrier, heat_carriers)]
         heat_out_ports = [
-            port for port in asset.out_ports if isinstance(port.carrier, esdl.HeatCommodity)
+            port for port in asset.out_ports if isinstance(port.carrier, heat_carriers)
         ]
 
         if len(heat_in_ports) == 1 and len(heat_out_ports) == 1:
@@ -1507,7 +1507,7 @@ class _AssetToComponentBase:
             prim_return_temperature = None
             sec_return_temperature = None
             for p in asset.in_ports:
-                if isinstance(p.carrier, esdl.HeatCommodity):
+                if isinstance(p.carrier, heat_carriers):
                     carrier = asset.global_properties["carriers"][p.carrier.id]
                     carrier_id = carrier["id"]
                     if self.secondary_port_name_convention in p.name.lower():
@@ -1517,7 +1517,7 @@ class _AssetToComponentBase:
                         prim_supply_temperature = carrier["temperature"]
                         prim_supply_temperature_id = carrier_id
             for p in asset.out_ports:
-                if isinstance(p.carrier, esdl.HeatCommodity):
+                if isinstance(p.carrier, heat_carriers):
                     carrier = asset.global_properties["carriers"][p.carrier.id]
                     carrier_id = carrier["id"]
                     if self.primary_port_name_convention in p.name.lower():

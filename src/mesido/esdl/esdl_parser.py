@@ -61,18 +61,20 @@ class BaseESDLParser:
                     type="gas",
                 )
             elif isinstance(x, esdl.esdl.CompoundCarrier):
-                temperatures = [
-                    carrier.supplyTemperature
-                    if carrier.supplyTemperature
-                    else carrier.returnTemperature
+                temperatures_options = [
+                    (
+                        carrier.supplyTemperature
+                        if carrier.supplyTemperature
+                        else carrier.returnTemperature
+                    )
                     for carrier in x.carrier.items
                 ]
                 self._global_properties["carriers"][x.id] = dict(
                     name=x.name,
                     id=x.id,
-                    carriers= x.carrier,
-                    temperature=temperatures[0],
-                    temperatures=temperatures,
+                    carriers=x.carrier,
+                    temperature=max(temperatures_options),
+                    temperature_options=temperatures_options,
                     type="milp",
                 )
 
