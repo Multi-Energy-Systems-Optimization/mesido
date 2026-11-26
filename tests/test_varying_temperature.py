@@ -93,6 +93,25 @@ class TestVaryingTemperature(TestCase):
         np.testing.assert_array_less(1e3, results[f"{rh_expensive_id}.Heat_source"])
         np.testing.assert_allclose(0.0, results[f"{rh_cheap_id}.Heat_source"])
 
+    def test_1a_temperature_variation_with_compound_carriers(self):
+        """
+
+        """
+        import models.unit_cases.case_1a.src.run_1a as run_1a
+        from models.unit_cases.case_1a.src.run_1a import HeatProblemTvar
+
+        base_folder = Path(run_1a.__file__).resolve().parent.parent
+
+        heat_problem = run_esdl_mesido_optimization(
+            HeatProblemTvar,
+            base_folder=base_folder,
+            esdl_file_name="1a_with_compound_carriers.esdl",
+            esdl_parser=ESDLFileParser,
+            profile_reader=ProfileReaderFromFile,
+            input_timeseries_file="timeseries_import.xml",
+        )
+        print("Stop!")
+
     def test_1a_temperature_variation(self):
         """
         This test is to check if the varying network temperature works as expected on a simple
