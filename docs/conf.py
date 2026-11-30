@@ -70,7 +70,15 @@ templates_path = ['_templates']
 # List of patterns, relative to source directory, that match files and
 # directories to ignore when looking for source files.
 # This pattern also affects html_static_path and html_extra_path.
-exclude_patterns = ['_build', 'Thumbs.db', '.DS_Store']
+exclude_patterns = [
+    '_build',
+    'Thumbs.db',
+    '.DS_Store',
+    'supported_tools/dtk_tool_support/asset_connection_scenarios/asset_connection_scenarios_index.rst',
+    'theory/pipe_classes.rst',
+    'theory/Validation_pipe_diameter_sizing.rst',
+    'theory/approach.rst',
+]
 
 # The version info for the project you're documenting, acts as replacement for
 # |version| and |release|, also used in various other places throughout the
