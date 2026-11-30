@@ -878,7 +878,7 @@ class MultiCommoditySimulator(
             index_start_of_priority = 3
 
             goals = _create_merit_path_goals(
-                asset_info, max_value_merit, index_start_of_priority, "asset_id"
+                self, asset_info, max_value_merit, index_start_of_priority, "asset_id"
             )
         elif self._asset_control_type == AssetControlType.MARGINAL_COST:
             goals = [MinimizeCosts(asset_info["asset_cost_map"])]
