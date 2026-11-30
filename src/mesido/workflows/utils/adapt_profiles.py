@@ -363,9 +363,6 @@ def select_profiles_for_update(
         new_datastore: the new datastore object that should be filled
         new_date_times: the new date time entries that are required
         ensemble_member:
-
-    Returns:
-
     """
 
     timeseries_names = problem.io.get_timeseries_names()

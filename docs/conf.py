@@ -60,6 +60,8 @@ graphviz_output_format = 'svg'
 
 # Make sure the target is unique
 autosectionlabel_prefix_document = True
+# Avoid duplicate labels from repeated headings in autodoc member docstrings.
+autosectionlabel_maxdepth = 2
 
 # Enable numref
 numfig = True

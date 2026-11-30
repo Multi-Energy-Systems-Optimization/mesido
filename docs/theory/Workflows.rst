@@ -15,8 +15,8 @@ Currently two main workflows are provided:
 
 These two workflows only cover the district heat network commodity for now.
 
-EndScenarioSizing
------------------
+EndScenarioSizing Variants
+--------------------------
 
 The EndScenarioSizing workflow is designed to optimize a district heating network by taking into account both asset (pipes, sources, storages, etc.) sizing and operational strategy for the lowest Total Cost of Ownership.
 This workflow comes in a few variants that give the user the possibility to trade-off computational time with model assumptions.
@@ -29,6 +29,7 @@ This workflow comes in a few variants that give the user the possibility to trad
 
 
 .. _end_scenario_sizing-section:
+
 EndScenarioSizing
 ~~~~~~~~~~~~~~~~~
 
@@ -75,6 +76,7 @@ For the assumptions on the physics and cost modelling the reader is referred to 
 
 
 .. _end_scenario_sizing_no_heat_loss-section:
+
 EndScenarioSizingNoHeatLosses
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -88,6 +90,7 @@ EndScenarioSizingNoHeatLosses workflow should not be used as a replacement of th
 
 
 .. _end_scenario_sizing_discounted-section:
+
 EndScenarioSizingDiscounted
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~
 

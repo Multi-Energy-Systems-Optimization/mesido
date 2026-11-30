@@ -241,12 +241,14 @@ class AssetToHeatComponent(_AssetToComponentBase):
     ) -> None:
         """
         Validates if the input value is within the specified range.
+
         Args:
             asset_name (str): The name of the asset.
             attribute_name (str): The name of the attribute.
             input_value (float): The value to be validated.
             min_value (float): The minimum value of the range.
             max_value (float): The maximum value of the range.
+
         Raises:
             ValueError: If the input value is not within the specified range.
         """
@@ -785,6 +787,7 @@ class AssetToHeatComponent(_AssetToComponentBase):
         """
         This function converts the demand object in esdl to a set of modifiers that can be used in
         a pycml object. Most important:
+
             - Setting a cap on the thermal power.
             - Setting the state (enabled, disabled, optional)
             - Setting the relevant temperatures.
@@ -1022,12 +1025,12 @@ class AssetToHeatComponent(_AssetToComponentBase):
         This function converts the pipe object in esdl to a set of modifiers that can be used in
         a pycml object. Most important:
 
-            - Setting the dimensions of the pipe needed for milp loss computation. Currently,
-            assume cylinder with height equal to radius.
-            - setting if a pipe is disconnecteable for the optimization.
+            - Setting the dimensions of the pipe needed for MILP loss computation. Currently, the
+              model assumes a cylinder with height equal to its radius.
+            - Setting if a pipe is disconnectable for the optimization.
             - Setting the isolative properties of the pipe.
             - Setting a cap on the thermal power.
-            - Setting the state (enabled, disabled, optional)
+            - Setting the state (enabled, disabled, optional).
             - Setting the relevant temperatures.
             - Setting the relevant cost figures.
 

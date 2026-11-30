@@ -23,7 +23,7 @@ def mesido_issue_type_gen_message(issue_type: MesidoAssetIssueType) -> str:
 
     Returns
     -------
-    String message
+    A string message.
     """
     type_and_general_meassage = {
         MesidoAssetIssueType.HEAT_PRODUCER_POWER: "Asset insufficient installed capacity: please"
