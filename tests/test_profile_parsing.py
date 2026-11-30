@@ -436,8 +436,9 @@ class TestProfileLoading(unittest.TestCase):
         """
         This test loads a problem using an ESDL file which has TimeSeriesProfile profiles
         specified, and checks if the profile_parser correctly loads those profiles
-        and checks for their correctness against manually. This test uses TimeSeriesProfile
-         for heating demand and maximum heat source profiles.
+        and checks for their correctness against manually.
+
+        TimeSeriesProfiles are used for heating demand and maximum heat source profiles.
         """
         import models.unit_cases.case_3a.src.run_3a as run_3a
         from models.unit_cases.case_3a.src.run_3a import HeatProblemESDLProdProfile

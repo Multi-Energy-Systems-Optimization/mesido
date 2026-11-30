@@ -334,13 +334,11 @@ class ESDLProfileReader(BaseProfileReader):
                     self._reference_datetimes = unique_series[-1].index
                 else:
                     if not all(unique_series[-1].index == self._reference_datetimes):
-                        profile_name = getattr(profile, "field", profile.name)
                         raise RuntimeError(
-                            f"Obtained a profile for asset {profile_name} with a "
-                            f"timeseries index that doesn't match the timeseries of "
-                            f"other assets. Please ensure that the profile that is "
-                            f"specified to be loaded for each asset covers exactly the "
-                            f"same timeseries. "
+                            f"Obtained a profile with id '{profile.id}' whose timeseries index"
+                            f" for an asset does not match the timeseries index of other profiles"
+                            f" of other assets. Please ensure that the profile that is specified"
+                            f" to be loaded for each asset covers exactly the same timeseries. "
                         )
         close_db_connections()
 
@@ -452,11 +450,12 @@ class ESDLProfileReader(BaseProfileReader):
     # @staticmethod
     def _load_profile_timeseries_from_esdl(self, profile: SupportedProfilesType) -> pd.Series:
         """
-        Load the profile time series for an asset from a supported ESDL input profile.
+        Function to load the supported input profiles from ESDL. Returns a timeseries
+        with the data for the asset.
 
         Parameters
         ----------
-        profile : Supported ESDL input profile for the asset whose time series should be loaded.
+        profile : Supported input profile for the asset in ESDL for which a profile should be read
 
         Returns
         -------
@@ -561,16 +560,14 @@ class ESDLProfileReader(BaseProfileReader):
         dt = idx.to_series().diff()[1:]
         problem_timesteps = idx[:-1][dt != pd.Timedelta(hours=1)]
         if not problem_timesteps.empty:
-            profile_name = getattr(profile, "field", profile.name)
             raise RuntimeError(
-                f"The timestep for variable {profile_name} at timestamp(s) {problem_timesteps} "
-                f"isn't exactly 1 hour"
+                f"The timestep at timestamp(s) {problem_timesteps} "
+                f"isn't exactly 1 hour for profile with id '{profile.id}'"
             )
         # Check if any NaN values exist
         if profile_time_series.isnull().any().any():
-            profile_name = getattr(profile, "field", profile.name)
             raise Exception(
-                f"Nan value was encountered in the profile data for variable {profile_name}"
+                f"Nan value was encountered in the profile data for profile with id '{profile.id}'"
             )
 
     def _convert_profile_to_correct_unit(
