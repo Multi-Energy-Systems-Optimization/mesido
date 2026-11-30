@@ -209,7 +209,9 @@ class HeatPhysicsMixin(
         """
         This function returns a list of temperatures that can be selected for a certain carrier.
         """
-        return []
+        carriers = getattr(self, "esdl_carriers", {})
+        carrier_data = carriers.get(carrier, {})
+        return carrier_data.get("temperature_options", [])
 
     def update_heat_network_settings(self) -> Dict:
         """

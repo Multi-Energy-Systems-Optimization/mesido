@@ -1,7 +1,8 @@
-# [Unreleased-main] - 2026-11-06
+# [Unreleased-main] - 2026-12-01
 
 ## Added
 - A hydraulic power variable is created for heat and cold demands, used when head loss calculations are included.
+- CompoundCarrier is parsed from esdl to define carrier temperature options.
 
 ## Changed
 - xxx

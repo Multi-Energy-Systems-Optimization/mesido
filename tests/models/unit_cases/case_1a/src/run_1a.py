@@ -93,7 +93,7 @@ class HeatProblemTvar(HeatProblem):
         return self.esdl_carriers  # geeft terug de carriers met multiple temperature options
 
     def temperature_regimes(self, carrier):
-        temperatures = []
+        temperatures = super().temperature_regimes(carrier)
         if carrier == "c362f53a-3eaf-4d96-8ee6-944e77359fed":
             # supply
             temperatures = [80.0, 85.0]
@@ -131,7 +131,7 @@ class HeatProblemTvarWithTechnoEconomicMixin(HeatProblemTvar, TechnoEconomicMixi
         return goals
 
     def temperature_regimes(self, carrier):
-        temperatures = []
+        temperatures = super().temperature_regimes(carrier)
         if carrier == "c362f53a-3eaf-4d96-8ee6-944e77359fed":
             temperatures = [71.0, 74.0, 86.0]
         return temperatures
