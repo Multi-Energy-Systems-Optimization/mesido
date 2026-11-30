@@ -125,5 +125,5 @@ Constraints
     * UPCOMING: Range constraints are not yet implemented for residual heat source asset.
 
 Assumptions
-^^^^^^^^^^
+^^^^^^^^^^^
 * The physics described for source assets in the :ref:`heat_physics_source` section applies to the residual heat source.
