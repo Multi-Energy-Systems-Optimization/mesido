@@ -1829,7 +1829,7 @@ class HeatPhysicsMixin(
               heat from the ATES to empty it, which will again result in more heat losses.
 
         During discharging of the ATES, the temperature of the pipe should be the same as the
-        discretized temperature of the ATES. During charging the temperature of the carrier/pipe   
+        discretized temperature of the ATES. During charging the temperature of the carrier/pipe
         should be larger or equal to the discretized temperature of the ates, since one does not
         want to reduce the temperature during charging.
         """
