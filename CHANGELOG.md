@@ -1,7 +1,8 @@
-# [Unreleased-main] - 2026-11-06
+# [Unreleased-main] - 2026-11-30
 
 ## Added
 - A hydraulic power variable is created for heat and cold demands, used when head loss calculations are included.
+- TimeSeriesProfile is parsed from esdl.
 
 ## Changed
 - xxx
