@@ -1,7 +1,7 @@
 DTK Workflows
 =============
 
-This page elaborates on the available Design Toolkit optimization workflows that are supported by MESIDO:
+This page describes the Design Toolkit optimization workflows supported by MESIDO:
 
 * :ref:`draft_design_quickscan_validation-section`
 * :ref:`draft_design_optimization-section`
@@ -11,7 +11,8 @@ This page elaborates on the available Design Toolkit optimization workflows that
 * :ref:`draft_design_optimization_eac_gurobi-section`
 
 
-These supported workflows are available through Omotes in the ESDL MapEditor, which is accessed as follows:
+To run a workflow, open Omotes from the ESDL MapEditor and select it from the workflow selection menu.
+The figures below show these steps.
 
 .. _image_omotes_workflow_access:
 .. figure:: ../images/omotes_workflow_access.png
@@ -19,8 +20,6 @@ These supported workflows are available through Omotes in the ESDL MapEditor, wh
     :align: center
 
     Accessing Omotes.
-
-The available workflows can be selected from the Omotes workflow selection menu, as shown below:
 
 .. _image_omotes_workflows:
 .. figure:: ../images/omotes_workflows.png
