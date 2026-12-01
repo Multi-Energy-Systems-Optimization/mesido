@@ -6,6 +6,7 @@
 
 ## Changed
 - The energy_system_option 'include_flow_direction_variables' is set to False for stage 1 of the grow_workflow, to reduce the number of binary flow variables.
+- The multi commodity simulator is updated to allow for two methods, optimising by merit order and by minimising the total marginal costs.
 
 ## Fixed
 - xxx
