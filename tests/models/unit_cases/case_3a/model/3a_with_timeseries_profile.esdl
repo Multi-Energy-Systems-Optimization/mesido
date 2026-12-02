@@ -284,7 +284,7 @@
           <range xsi:type="esdl:Range" id="232aed66-b01c-4dea-9154-3f2b0e88c962" maxValue="10000000.0"/>
         </constraint>
         <constraint xsi:type="esdl:ProfileConstraint" id="ec599729-4069-4570-85ea-68400ce6bdd7" name="maximum_profile" description="" attributeReference="power">
-          <maximum xsi:type="esdl:TimeSeriesProfile" name="example_timeseries" startDateTime="2018-12-31T23:00:00.000000+0000" timestep="3600" id="69473309-b5d7-4ea8-9b1a-82bc7a8c1de6" profileType="INPUT" values="0.500 0.550 0.600 0.550 0.500">
+          <maximum xsi:type="esdl:TimeSeriesProfile" name="example_timeseries" startDateTime="2018-12-31T23:00:00.000000+0000" timestep="3600" id="6ebbcb9b-aafa-4890-bda8-0d3f97ea5d17" profileType="INPUT" values="0.500 0.550 0.600 0.550 0.500">
             <profileQuantityAndUnit xsi:type="esdl:QuantityAndUnitReference" reference="e9405fc8-5e57-4df5-8584-4babee7cdf1b"/>
           </maximum>
         </constraint>

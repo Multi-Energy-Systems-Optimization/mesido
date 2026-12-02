@@ -1,9 +1,9 @@
-# [Unreleased-main] - 2026-12-01
+# [Unreleased-main] - 2026-12-02
 
 ## Added
 - A hydraulic power variable is created for heat and cold demands, used when head loss calculations are included.
 - The energy_system_option 'include_flow_direction_variables' is added to reduce the number of binary flow variables. The binary flow variables are still created if heat losses or headlosses are calculated.
-- TimeSeriesProfile is parsed from esdl.
+- TimeSeriesProfile, DataTableProfile and DateTimeProfile are parsed from esdl.
 
 ## Changed
 - The energy_system_option 'include_flow_direction_variables' is set to False for stage 1 of the grow_workflow, to reduce the number of binary flow variables.

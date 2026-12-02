@@ -39,7 +39,9 @@ class MockESDLProfileReader(ESDLProfileReader):
             date_parser=lambda x: pd.to_datetime(x).tz_convert(datetime.timezone.utc),
         )
 
-    def _load_profile_timeseries_from_esdl(self, profile: esdl.InfluxDBProfile) -> pd.Series:
+    def _load_profile_timeseries_from_esdl(
+        self, profile: ESDLProfileReader.SupportedProfilesType
+    ) -> pd.Series:
         return self._loaded_profiles[profile.id]
 
 
@@ -439,6 +441,11 @@ class TestProfileLoading(unittest.TestCase):
         and checks for their correctness against manually.
 
         TimeSeriesProfiles are used for heating demand and maximum heat source profiles.
+
+        Checks:
+            - that the timezone setting is correct
+            - that loading of the demand profiles of the heating demands and
+              maximum heat source profiles of heat carrier work correct.
         """
         import models.unit_cases.case_3a.src.run_3a as run_3a
         from models.unit_cases.case_3a.src.run_3a import HeatProblemESDLProdProfile
@@ -450,6 +457,92 @@ class TestProfileLoading(unittest.TestCase):
             model_folder=model_folder,
             esdl_file_name="3a_with_timeseries_profile.esdl",
             esdl_parser=ESDLFileParser,
+        )
+        problem.pre()
+
+        np.testing.assert_equal(problem.io.reference_datetime.tzinfo, datetime.timezone.utc)
+
+        for asset_id in problem.energy_system_components.get("heat_demand"):
+            np.testing.assert_allclose(
+                problem.get_timeseries(f"{asset_id}.target_heat_demand").values,
+                np.array([0.150, 0.200, 0.250, 0.200, 0.150]) * 1.0e6,
+            )
+
+        for asset_id in problem.energy_system_components.get("heat_source"):
+            np.testing.assert_allclose(
+                problem.get_timeseries(f"{asset_id}.maximum_heat_source").values,
+                np.array([0.500, 0.550, 0.600, 0.550, 0.500]) * 1.0e6,
+            )
+
+    def test_loading_from_datetime_profile(self):
+        """
+        This test loads a problem using an ESDL file which has DateTimeProfile profiles
+        specified, and checks if the profile_parser correctly loads those profiles
+        and checks for their correctness against manually.
+
+        DateTimeProfiles are used for heating demand and maximum heat source profiles.
+
+        Checks:
+            - that the timezone setting is correct
+            - that loading of the demand profiles of the heating demands and
+              maximum heat source profiles of heat carrier work correct.
+        """
+        import models.unit_cases.case_3a.src.run_3a as run_3a
+        from models.unit_cases.case_3a.src.run_3a import HeatProblemESDLProdProfile
+
+        base_folder = Path(run_3a.__file__).resolve().parent.parent
+        model_folder = base_folder / "model"
+        problem = HeatProblemESDLProdProfile(
+            base_folder=base_folder,
+            model_folder=model_folder,
+            esdl_file_name="3a_with_datetime_profile.esdl",
+            esdl_parser=ESDLFileParser,
+        )
+        problem.pre()
+
+        np.testing.assert_equal(problem.io.reference_datetime.tzinfo, datetime.timezone.utc)
+
+        for asset_id in problem.energy_system_components.get("heat_demand"):
+            np.testing.assert_allclose(
+                problem.get_timeseries(f"{asset_id}.target_heat_demand").values,
+                np.array([0.150, 0.200, 0.250, 0.200, 0.150]) * 1.0e6,
+            )
+
+        for asset_id in problem.energy_system_components.get("heat_source"):
+            np.testing.assert_allclose(
+                problem.get_timeseries(f"{asset_id}.maximum_heat_source").values,
+                np.array([0.500, 0.550, 0.600, 0.550, 0.500]) * 1.0e6,
+            )
+
+    def test_loading_from_datatable_profile(self):
+        """
+        This test loads a problem using an ESDL file which has DataTableProfile profiles
+        specified, and checks if the profile_parser correctly loads those profiles
+        and checks for their correctness against manually. Since the test environment doesn't
+        always have access to an influxDB server, a connection is mocked and profiles are instead
+        loaded from the file "datatable_mock.csv" in the models/unit_cases/case_3a/input folder.
+
+        DataTableProfiles are used for heating demand and maximum heat source profiles.
+
+        Checks:
+            - that the timezone setting from the "datatable_mock.csv" is correct
+            - that loading of the demand profiles of the heating demands and
+              maximum heat source profiles of heat carrier work correct.
+        """
+        import models.unit_cases.case_3a.src.run_3a as run_3a
+        from models.unit_cases.case_3a.src.run_3a import HeatProblemESDLProdProfile
+
+        base_folder = Path(run_3a.__file__).resolve().parent.parent
+        model_folder = base_folder / "model"
+        input_folder = base_folder / "input"
+        problem = HeatProblemESDLProdProfile(
+            base_folder=base_folder,
+            model_folder=model_folder,
+            input_folder=input_folder,
+            esdl_file_name="3a_with_datatable_profile.esdl",
+            esdl_parser=ESDLFileParser,
+            profile_reader=MockESDLProfileReader,
+            input_timeseries_file="datatable_mock.csv",
         )
         problem.pre()
 
