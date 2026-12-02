@@ -3,6 +3,7 @@ import operator
 import os
 import unittest
 import unittest.mock
+from functools import partial
 from pathlib import Path
 from typing import Optional
 
@@ -26,23 +27,26 @@ class MockESDLProfileReader(ESDLProfileReader):
         self,
         energy_system: esdl.EnergySystem,
         file_path: Optional[Path],
-        use_esdl_ranged_contraint: bool,
+        use_esdl_ranged_contraint: bool = False,
+        *,
+        mock_profiles_csv: Path,
     ):
         super().__init__(
-            energy_system,
-            file_path,
+            energy_system=energy_system,
+            file_path=file_path,
             use_esdl_ranged_contraint=use_esdl_ranged_contraint,
         )
-        self._loaded_profiles = pd.read_csv(
-            file_path,
-            index_col="DateTime",
-            date_parser=lambda x: pd.to_datetime(x).tz_convert(datetime.timezone.utc),
-        )
+        self._mock_profiles_csv = mock_profiles_csv
 
     def _load_profile_timeseries_from_esdl(
         self, profile: ESDLProfileReader.SupportedProfilesType
     ) -> pd.Series:
-        return self._loaded_profiles[profile.id]
+        profiles = pd.read_csv(
+            self._mock_profiles_csv,
+            index_col="DateTime",
+            date_parser=lambda x: pd.to_datetime(x).tz_convert(datetime.timezone.utc),
+        )
+        return profiles[profile.id]
 
 
 class TestProfileUpdating(unittest.TestCase):
@@ -263,8 +267,9 @@ class TestProfileLoading(unittest.TestCase):
             model_folder=model_folder,
             input_folder=input_folder,
             esdl_file_name="1a_with_influx_profiles.esdl",
-            profile_reader=MockESDLProfileReader,
-            input_timeseries_file="influx_mock.csv",
+            profile_reader=partial(
+                MockESDLProfileReader, mock_profiles_csv=input_folder / "influx_mock.csv"
+            ),
         )
         problem.pre()
         name_to_id_map = problem.esdl_asset_name_to_id_map
@@ -541,7 +546,9 @@ class TestProfileLoading(unittest.TestCase):
             input_folder=input_folder,
             esdl_file_name="3a_with_datatable_profile.esdl",
             esdl_parser=ESDLFileParser,
-            profile_reader=MockESDLProfileReader,
+            profile_reader=partial(
+                MockESDLProfileReader, mock_profiles_csv=input_folder / "datatable_mock.csv"
+            ),
             input_timeseries_file="datatable_mock.csv",
         )
         problem.pre()
