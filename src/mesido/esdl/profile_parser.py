@@ -410,6 +410,8 @@ class ESDLProfileReader(BaseProfileReader):
                         f"Asset named {asset.name}: The assigment of profile field {profile_name}"
                         f" is not possible for this asset type {type(asset)}",
                     )
+            elif isinstance(container, esdl.Profiles):
+                continue
             else:
                 raise RuntimeError(
                     f"Got a profile for a {container}. Currently only profiles "
@@ -457,18 +459,25 @@ class ESDLProfileReader(BaseProfileReader):
                 profile.id,
                 profile.name,
             ]
+        elif isinstance(profile, esdl.ProfileReference):
+            return [
+                profile.id,
+                profile.name,
+                profile.multiplier,
+            ]
         else:
             raise RuntimeError(
                 f"Unsupported ESDL input profile {type(profile)}. Currently supported "
                 f"input profiles are {esdl.InfluxDBProfile}, {esdl.TimeSeriesProfile}, "
-                f"{esdl.DataTableProfile} and {esdl.DateTimeProfile}."
+                f"{esdl.DataTableProfile}, {esdl.DateTimeProfile} and {esdl.ProfileReference}."
             )
 
     # @staticmethod
     def _load_profile_timeseries_from_esdl(self, profile: SupportedProfilesType) -> pd.Series:
         """
-        Function to load the supported input profiles from ESDL. Returns a timeseries
-        with the data for the asset.
+        Function to load the input profiles from ESDL. Currently, InfluxDBProfile,
+        TimeSeriesProfile, DataTableProfile, DateTimeProfile and ProfileReference
+        are supported for loading. Returns a timeseries with the data for the asset.
 
         Parameters
         ----------

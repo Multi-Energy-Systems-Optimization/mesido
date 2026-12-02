@@ -560,6 +560,44 @@ class TestProfileLoading(unittest.TestCase):
                 np.array([0.500, 0.550, 0.600, 0.550, 0.500]) * 1.0e6,
             )
 
+    def test_loading_from_profile_reference(self):
+        """
+        This test loads a problem using an ESDL file which has a ProfileReference
+        specified, and checks if the profile_parser correctly loads those profiles
+        and checks for their correctness against manually.
+
+        ProfileReferences are used for heating demand and maximum heat source profiles.
+        In this test, ProfileReferences are referring to a TimeSeriesProfile defined in ESDL.
+        """
+        import models.unit_cases.case_3a.src.run_3a as run_3a
+        from models.unit_cases.case_3a.src.run_3a import HeatProblemESDLProdProfile
+
+        base_folder = Path(run_3a.__file__).resolve().parent.parent
+        model_folder = base_folder / "model"
+        problem = HeatProblemESDLProdProfile(
+            base_folder=base_folder,
+            model_folder=model_folder,
+            esdl_file_name="3a_with_profile_reference.esdl",
+            esdl_parser=ESDLFileParser,
+        )
+        problem.pre()
+
+        np.testing.assert_equal(problem.io.reference_datetime.tzinfo, datetime.timezone.utc)
+
+        reference_profile = np.array([0.150, 0.200, 0.250, 0.200, 0.150])
+        for asset_id in problem.energy_system_components.get("heat_demand"):
+            np.testing.assert_allclose(
+                problem.get_timeseries(f"{asset_id}.target_heat_demand").values,
+                reference_profile * 1.0e6,
+            )
+
+        multiplier = 3.0  # multiplier of maximum profile
+        for asset_id in problem.energy_system_components.get("heat_source"):
+            np.testing.assert_allclose(
+                problem.get_timeseries(f"{asset_id}.maximum_heat_source").values,
+                reference_profile * 1.0e6 * multiplier,
+            )
+
     def test_loading_profiles_ensemble_members(self):
         """
         This test constructs multiple ensemble members based on an "ensemble_member" CSV file
