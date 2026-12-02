@@ -1,6 +1,10 @@
 Getting Started with Design Toolkit
 -----------------------------------
 
+This chapter introduces the basic steps for applying the Design Toolkit, using
+a simplified district heating network as an example. It covers setting up and configuring the
+network, running an optimization, and accessing its results.
+
 
 Start Environment
 ^^^^^^^^^^^^^^^^^
@@ -17,7 +21,7 @@ Start Environment
 
     Design Toolkit start page.
 
-* Sign in with email and your password
+* Sign in with the registered email address and password.
 
 .. _image_start_environment_2:
 .. figure:: images_example_cases/start_environment_2.png
@@ -26,17 +30,17 @@ Start Environment
 
     Sign in to account.
 
-If it is the first time you use this environment:
+On first use of the environment, set a password:
 
-* Click: Forgot Password?
-* Fill in email address and wait for the email to set your password
-* If it takes more than a minute check your junk folder
+* Select "Forgot Password?"
+* Enter the email address and wait for a password-reset email.
+* If no email arrives within a minute, check the junk folder.
 
 
 ESDL MapEditor
 ^^^^^^^^^^^^^^
 
-Once you log in into the Design Toolkit, you will see ESDL MapEditor user interface as shown in the following picture:
+After logging in to the Design Toolkit, the ESDL MapEditor interface appears as shown below:
 
 .. _esdl_mapeditor:
 .. figure:: images_example_cases/esdl_mapeditor.png
@@ -54,36 +58,39 @@ Once you log in into the Design Toolkit, you will see ESDL MapEditor user interf
    * - 1
      - Controls visibility of different layers on the map: both the background and different loaded ESDLs
    * - 2
-     - Quickly add a specific asset to the map
+     - Provides a shortcut to access EDR assets
    * - 3
      - Move assets and delete assets
    * - 4
-     - Draw an asset on the map represented as a line, a polygon, a square or a point
+     - Drawing functionality
    * - 5
      - Use ESDL Dual pipe service and Validator
    * - 6
-     - Select asset type to add to the map
+     - Access to EDR assets
    * - 7
      - Asset draw select tool
 
 
-A Simple Network
-^^^^^^^^^^^^^^^^
+Build a Simplified Network
+^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Place Demand Areas
-^^^^^^^^^^^^^^^^^^
+Place Heat Demand Areas
+^^^^^^^^^^^^^^^^^^^^^^^
 
-Draw a polygon area that reflects the demand area.
-
+* Draw a polygon to visually represent the area associated with the heating demand. The polygon is
+  optional and does not aggregate demand automatically, but it enables KPIs to be displayed for
+  assets (not only heating demand assets) placed within it.
 * Place a heating demand in the polygon.
-* Right-click on the area and click ``Edit``.
-* Rename it to "Upper".
+* Right-click on the area and click "Edit".
+* Rename the polygon area to "Upper".
 * Refresh the browser.
 * Hover over the area to check the name.
 
-Draw 2 more areas named as “Middle” and “Lower” and 1 Heating Demand asset into each areas
+Repeat these steps to draw two more polygon areas, name them “Middle” and “Lower,” and place one
+heating demand asset in each area.
 
-Rename the Heating Demands as Demand_1, Demand_2 and Demand_3.
+Left-click each heating demand and change its name in the pop-up window. Name the assets from north
+to south: "Demand_1" (north), "Demand_2" (middle), and "Demand_3" (south).
 
 
 
@@ -92,14 +99,18 @@ Rename the Heating Demands as Demand_1, Demand_2 and Demand_3.
     :figwidth: 7in
     :align: center
 
-    Demand area placement.
+    Heat demand area placement.
 
-Place Heat Pump
-^^^^^^^^^^^^^^^
+Place a Heat Pump
+^^^^^^^^^^^^^^^^^
+.. TODO: Add a link or instructions for accessing EDR assets once the DTK production environment has
+   been updated so these assets are visible in the MapEditor shortcut bar at the bottom of the window. 
 
-* Select the heat pump from asset draw select tool
-* Place the asset on the north of Demand_1
-* Name the asset as “HeatPump”
+* Select the generic heat pump asset using the asset draw select tool. Note that generic assets have no
+  predefined technical or cost input values; values for this example are entered later. Alternatively, 
+  a preconfigured heat pump with technical and benchmark cost input values is available in the EDR assets.
+* Place the heat pump north of "Demand_1".
+* Rename the asset to “HeatPump”.
 
 .. _place_heatpump:
 .. figure:: images_example_cases/place_heatpump.png
@@ -108,12 +119,12 @@ Place Heat Pump
 
     Heat pump placement.
 
-Place Geothermal Source
-^^^^^^^^^^^^^^^^^^^^^^^
+Place a Geothermal Source
+^^^^^^^^^^^^^^^^^^^^^^^^^
 
-* Select the heat pump from asset draw select tool
-* Place the asset next to Heat Pump
-* Name the asset as “GeothermalSource”
+* Select the generic geothermal source from asset draw select tool
+* Place the geothermal source next to the heat pump.
+* Rename the asset to “GeothermalSource”.
 
 .. _place_geothermal_source:
 .. figure:: images_example_cases/place_geothermal_source.png
@@ -122,25 +133,25 @@ Place Geothermal Source
 
     Geothermal source placement.
 
-Connect Pipes
-^^^^^^^^^^^^^^
+Draw Pipes
+^^^^^^^^^^
 
-Select EDR assets:
+Select the EDR assets:
 
-* Select “Pipe” asset
-* Select specific DN size (Steel-s1-DN-400).
+* Select the “Pipe” asset
+* Select the pipe "Steel-s1-DN-400" (DN 400 denoates a nominal pipe diameter of 400 mm). Note that this pipe has benchmarks input cost values defined since it is an EDR asset.
 
-  * Note: In the case of pipe sizing optimization, selected pipe size will be the upper limit of the pipe diameter sets.
+  * Note: In the case of pipe sizing optimization (pipe state set to OPTIONAL), the selected pipe size will be the upper limit of the available pipe diameters considered.
 
-Start drawing pipeline:
+Start drawing a pipeline:
 
 
-* Click on “OutPort” of GeothermalSource
-* Create route by intermediate clicks
-* End by clicking on “PrimIn” port of HeatPump
-* Click on “SecOut” port of HeatPump
-* Create route by intermediate clicks
-* End by clicking on “In” port of Demand_3
+* Click on the “OutPort” of the GeothermalSource
+* Draw the pipe route by clicking intermediate points along the planned path.
+* End by clicking on the “PrimIn” port of the HeatPump
+* Click on the “SecOut” port of the HeatPump
+* Create the route by intermediate clicks
+* End by clicking on the “InPort” of the Demand_3 (the most southern heating demand).
 
 
 .. _connect_pipes_1:
@@ -150,10 +161,11 @@ Start drawing pipeline:
 
     Pipe connection between Geothermal Source, Heat Pump and Heat Demand.
 
-Steps to connect Pipe to Heat Demand:
-    1. Right click pipe at location of foreseen and select "Split and add"
-    2. Start drawing pipe from "OutPort"
-    3. Finish drawing the pipe at "InPort" of Demand_1
+Steps to connect the remaining heating demands:
+
+1. Right-click the existing pipe at a location of the foreseen pipe joint connection and select "Split and add joint"
+2. Use the same method as before to select a DN400 pipe and start drawing the pipe from the "OutPort" of the joint (created in the previous step)
+3. Finish drawing the pipe at the "InPort" of Demand_1
 
 .. list-table:: Connect pipe to Heat Demand
    :widths: 33 33 33
@@ -172,7 +184,7 @@ Steps to connect Pipe to Heat Demand:
 
           Step 3
 
-Apply the same method to connect Demand_2
+Repeat these steps to connect Demand_2 to the network.
 
 
 Define Energy Carriers
@@ -180,7 +192,7 @@ Define Energy Carriers
 
 * Select ‘Energy carriers…’ from the Edit menu
 * Select ‘HeatCommodity’ as a Carrier type
-* Define name and supply/return temperatures
+* Define a name and the supply/return temperatures
 * Click on “Add”
 
 
@@ -200,27 +212,29 @@ Define Energy Carriers
     Define secondary side energy carriers.
 
 
-As you add, the list of carrier appears.
-
 .. _define_energy_carriers_3:
 .. figure:: images_example_cases/define_energy_carriers_3.png
     :figwidth: 3in
     :align: center
 
+    The list of defined energy carriers.
 
-Assigning Carriers
-^^^^^^^^^^^^^^^^^^
 
-Right click on pipe between Geothermal Source and HeatPump:
+Assigning the Carriers
+^^^^^^^^^^^^^^^^^^^^^^
+
+Right-click on the pipe between the Geothermal Source and the HeatPump:
 
 * Set carrier
 * Select “Primary” carrier
 
 
-Right click on pipe between Geothermal Source and Demands:
+Right-click on the pipe between the Geothermal Source and the Demands:
 
 * Set carrier
 * Select “Secondary” carrier
+
+Assigning a carrier changes the pipe color to indicate the carrier type.
 
 
 .. _assigning_carriers_1:
@@ -230,7 +244,6 @@ Right click on pipe between Geothermal Source and Demands:
 
     Assign Primary and Secondary pipes to the regarding pipes.
 
-After carrier assignment, the pipe color will change to reflect the carrier type.
 
 .. _assigning_carriers_2:
 .. figure:: images_example_cases/assigning_carriers_2.png
@@ -243,11 +256,10 @@ After carrier assignment, the pipe color will change to reflect the carrier type
 Configure Heating Demand Attributes
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-* Left click on the Heating Demand in the north.
-* From the pop-up window change the name to Demand_1
-* Assign 2 MW as the capacity from the power attribute
-* Add the required cost information
-* Refresh the page to see the name change is applied
+* Left-click the heating demand named Demand_1.
+* Set the Power attribute to 2 MW to represent the installed capacity of this asset.
+* Add the cost information. Note that this is optional for heating demand assets; see :doc:`DTK Assets <../dtk_assets/dtk_assets_index>` for details.
+* Refresh the page to see the name change is applied.
 
 
 .. configure_heating_demand:
@@ -257,8 +269,8 @@ Configure Heating Demand Attributes
 
     Demand_1 configurations.
 
-Do the updates on the Power capacities also on other two heating demands as indicated in the below table.
-Use the same cost information as Demand_1
+Set the power capacity of each heating demand as listed in the table below. Use the same cost
+information for all three demands.
 
 .. list-table:: Heating Demand Power Attributes
    :widths: 2 2
@@ -274,12 +286,12 @@ Use the same cost information as Demand_1
      - 2
 
 
-Configure Heating Demands Profiles
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Configure Heating Demand Profiles
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-* Right click on the Demand_1.
-* From the pop-up window slick on “Set profile of InPort: in”
-* Enter the displayed values in the profile attributes
+* Right-click on the Demand_1
+* From the pop-up window slick on “Set profile of InPort: In”
+* Enter the profile values shown in the figure below
 
 
 .. configure_heating_demand_profile:
@@ -289,7 +301,7 @@ Configure Heating Demands Profiles
 
     Demand_1 profile configurations.
 
-Do the updates on other two heating demands as indicated in the below table
+Use the information in the table below to configure the remaining heating demands.
 
 .. list-table:: Heating Demand Profiles
    :widths: 2 2 2 5
@@ -312,18 +324,10 @@ Do the updates on other two heating demands as indicated in the below table
      - MW
      - SpaceHeat_and_HotWater_PowerProfile_2000_2010
 
-Configure Heat Pump Asset
-^^^^^^^^^^^^^^^^^^^^^^^^^
+Configure the Heat Pump Asset
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-
-.. configure_heat_pump_1:
-.. figure:: images_example_cases/configure_heat_pump_1.png
-    :figwidth: 7in
-    :align: center
-
-    State attribute configuration.
-
-All assets can have two states:
+All assets can have two states (excluding the Heat Demand assets) as shown below:
 
 .. |asset_icon_heatpump_enabled| image:: images_example_cases/asset_icon_heatpump_enabled.png
    :width: 24px
@@ -332,6 +336,8 @@ All assets can have two states:
    :width: 24px
 
 
+.. _possible-asset-states:
+
 .. list-table:: Possible asset states
    :widths: 2 1 20
    :header-rows: 1
@@ -339,24 +345,33 @@ All assets can have two states:
    * - State
      - Asset Icon
      - Description
-   * - Enabled (default)
+   * - ENABLED (default)
      - |asset_icon_heatpump_enabled|
      - Asset will be placed and not sized
-   * - Optional
+   * - OPTIONAL
      - |asset_icon_heatpump_optional|
      - Asset will be sized by optimization
 
-Note that "Disabled" state is not supported by DTK.
+
+.. _configure_heat_pump_1:
+.. figure:: images_example_cases/configure_heat_pump_1.png
+    :figwidth: 7in
+    :align: center
+
+    State attribute configuration.
+
+    
+Note that "DISABLED" state is not supported by DTK currently.
 
 
-* Click on HeatPump asset
-* Configure the asset attributes on the pop-up window as displayed on the figure
+* Click on the HeatPump asset
+* Configure the asset attributes in the pop-up window as shown in the figure:
 
    * Power : 50 MW
    * COP: 4
 
-* Set the State “Optional” from Basic Attributes
-* Cost attributes are configured from “Change or add costs” button
+* In Basic Attributes, set State to “OPTIONAL”.
+* Use the “Change or add costs” button to configure cost attributes.
 
 
 .. configure_heat_pump_2:
@@ -367,16 +382,16 @@ Note that "Disabled" state is not supported by DTK.
     Heat Pump configuration.
 
 
-Configure Geothermal Source
-^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Configure the Geothermal Source
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-* Click on GeothermalSource asset
-* Configure the asset attributes on the pop-up window as displayed on the figure
+* Click on the GeothermalSource asset
+* Configure the asset attributes in the pop-up window (as shown in the figure):
 
-   * Power : 12 MW
-   * Set the State “Optional” from Basic Attributes
+  * Power : 12 MW
 
-* Cost attributes are configured from “Change or add costs” button
+* In Basic Attributes, set State to “OPTIONAL”.
+* Use the “Change or add costs” button to configure cost attributes.
 
 .. configure_geothermal_source:
 .. figure:: images_example_cases/configure_geothermal_source.png
@@ -389,8 +404,10 @@ Configure Geothermal Source
 Complete the Network Connections
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-* Rename the layer as “District_supply_only” and save
-* Use “ESDL Dual Pipe Services”
+Up to this point only the supply network pipes have been drawn, connected and configured (carrier assignment). In the next steps, the return pipes will be added to complete the network connections.
+
+* Rename the layer to “District_supply_only” and save it.
+* Use “ESDL Dual Pipe Services" to add the return pipes to the network.
 
 .. complete_network_connections_1:
 .. figure:: images_example_cases/complete_network_connections_1.png
@@ -399,10 +416,12 @@ Complete the Network Connections
 
     Complete network only with supply pipes.
 
+After completing the network creation and setup the final steps involve validating the network and saving the ESDL file locally (for future use or backup purposes).
 
-* Use "ESDL Validator" -> "Optimizer validation schema"
-* Rename the new layer as “District” and save it
-* You can remove all other layers except “District”
+
+* Use "ESDL Validator" -> "Optimizer validation schema". After using this service there should be no validation errors which implies that the network configuration is correct and ready for optimization.
+* Rename the new layer to “District” and save it.
+* One can remove all other layers except “District”.
 
 .. complete_network_connections_2:
 .. figure:: images_example_cases/complete_network_connections_2.png
@@ -415,13 +434,11 @@ Complete the Network Connections
 Case Optimization
 ^^^^^^^^^^^^^^^^^
 
-To start the optimization:
+To run the optimization:
 
-* From "Services" tab, go to
-   "External ESDL Services.." -> Omotes
-* Name the optimization as “District_opt”
-* Select “Draft Design - Optimization”
-* Run
+* In the “Services” tab, open “External ESDL Services..” and select “Omotes”.
+* Set the optimization name to “District_opt”.
+* Select “Draft Design - Optimization” and start the run.
 
 .. optimize_1:
 .. figure:: images_example_cases/optimize_1.png
@@ -447,20 +464,20 @@ Load the Results
 
     Load the results.
 
-.. list-table:: Leading the results from the optimization
+.. list-table:: Loading the results from the optimization
    :widths: 1 20
    :header-rows: 1
 
    * - Number
      - Description
    * - 1
-     - Simulation is SUCCEEDED. Remove “District” layer. Load the “District_opt”
+     - Optimization status is "SUCCEEDED". One can remove the “District” layer and load the results in “District_opt”.
    * - 2
-     - Area legend shows the variables related to demand areas
+     - Area legend shows KPIs related to demand areas (due to the usage of the polygon areas).
    * - 3
-     - Shows the KPI Dashboard
+     - Access to the KPI Dashboard
    * - 4
-     - Actions can be take on the result
+     - Actions available for a completed optimization run. 
 
 .. |load_results_icons_1_source| image:: images_example_cases/load_results_icons_1.png
    :width: 24px
@@ -481,42 +498,45 @@ Load the Results
    :width: 24px
 
 
-.. list-table:: Actions on the optimized esdl
-   :widths: 2 20
+.. list-table:: Actions available for a completed optimization run
    :header-rows: 1
 
    * - Icon
-     - Description
+     - Description of the action
    * - |load_results_icons_1_source|
-     - Load result ESDL (i.e. Stad_opt)
+     - Load result (ESDL i.e. Stad_opt, and the associated data)
    * - |load_results_icons_2_source|
      - View Omotes run details (i.e. logger output, warning, error…)
    * - |load_results_icons_3_source|
      - Edit Omotes run
    * - |load_results_icons_4_source|
-     - Download  power, velocity and flow rate profiles of the assets as a .xlsx file
+     - Download the resulting time-series profiles for all assets (e.g., power, velocity, and flow rate) in ``.xlsx`` format.
    * - |load_results_icons_5_source|
-     - Load input ESDL (i.e. Stad)
+     - Load the input ESDL (i.e. Stad)
    * - |load_results_icons_6_source|
-     - Delete the result from data base
+     - Delete the optimization result from data base
 
 
 Results – KPI Dashboard
 ^^^^^^^^^^^^^^^^^^^^^^^
+
+The KPI Dashboard summarizes key performance indicators for the optimization results. For additional
+KPI views and more advanced functionality, see the following ESDL Analytics section.
+
 To view the KPI Dashboard:
 
-* From "View" tab, go to
-   "KPI Dashboard"
+* In the "View" tab, select "KPI Dashboard".
 
 Dashboard will be opened in a new tab to display:
-    * "High level cost breakdown [EUR] (yearly averaged)"
-    * "High level cost breakdown [EUR] (30.0 year period)"
-    * "Overall cost breakdown [EUR] (yearly averaged)"
-    * "Overall cost breakdown [EUR] (30.0 year period)"
-    * "CAPEX breakdown [EUR] (30.0 year period)"
-    * "OPEX breakdown [EUR] (yearly averaged)"
-    * "OPEX breakdown [EUR] (30.0 year period)"
-    * "<Area Name>: Asset cost breakdown [EUR]"
+
+* "High level cost breakdown [EUR] (yearly averaged)"
+* "High level cost breakdown [EUR] (30.0 year period)"
+* "Overall cost breakdown [EUR] (yearly averaged)"
+* "Overall cost breakdown [EUR] (30.0 year period)"
+* "CAPEX breakdown [EUR] (30.0 year period)"
+* "OPEX breakdown [EUR] (yearly averaged)"
+* "OPEX breakdown [EUR] (30.0 year period)"
+* "<Area Name>: Asset cost breakdown [EUR]"
 
 .. kpi_dashboard_1:
 .. figure:: images_example_cases/kpi_dashboard_1.png
@@ -529,16 +549,18 @@ Dashboard will be opened in a new tab to display:
 Results – ESDL Analytics
 ^^^^^^^^^^^^^^^^^^^^^^^^
 
+ESDL Analytics provides advanced tools to analyze and visualize the optimization results in detail in addition to KPI results.
+
 To view the ESDL Analytics:
 
-* From "View" tab, go to
-   "ESDL Analytics"
+* In the "View" tab, select "ESDL Analytics".
 
 To view a desired profile or a value:
-    * Step 1: Click on "Delete dataset" to remove preloaded datasets
-    * Step 2: Click on "Add dataset" to add a new dataset
-    * Step 3: Select the dataset from the list
-    * Step 4: Configure the options to view the desired profile or value
+
+* Step 1: Click on "Delete dataset" to remove preloaded datasets
+* Step 2: Click on "Add dataset" to add a new dataset
+* Step 3: Select the dataset from the list
+* Step 4: Configure the options to view the desired profile or value
 
 .. esdl_analytics_1:
 .. figure:: images_example_cases/esdl_analytics_1.png

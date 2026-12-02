@@ -3,15 +3,14 @@
 Generic Workflows
 ========================
 
-This page eleborates on the available generic workflows in MESIDO that are specifically developed for the Design Toolkit.
-The Design Toolkit is a subsidy funded project (NieuweWarmteNu) to help different organizatons in the district heating value chain with draft and/or conceptual designing of District Heating Systems (DHS).
-For more information see : https://nwn.nu/projecten/innovaties/design-toolkit-warmtenetten/.
-MESIDO is by no means limited to only these workflows, but it is left to the user itself to define the most logical workflow if the ones below are unsuitable.
+This page describes the main optimization workflows available in MESIDO. They currently focus on
+the design and simulation of district heating networks. MESIDO is not limited to these workflows;
+users can define a workflow suited to their optimization needs if the ones below are unsuitable.
 
 Currently two main workflows are provided:
 
 * EndScenarioSizing
-* GrowSimulator
+* NetworkSimulator (Documentation still to follow)
 
 These two workflows only cover the district heat network commodity for now.
 
@@ -19,7 +18,7 @@ EndScenarioSizing Variants
 --------------------------
 
 The EndScenarioSizing workflow is designed to optimize a district heating network by taking into account both asset (pipes, sources, storages, etc.) sizing and operational strategy for the lowest Total Cost of Ownership.
-This workflow comes in a few variants that give the user the possibility to trade-off computational time with model assumptions.
+This workflow comes in a few variants that give the user the possibility to trade-off computational time with model assumptions:
 
 * EndScenarioSizing
 * EndScenarioSizingNoHeatLosses

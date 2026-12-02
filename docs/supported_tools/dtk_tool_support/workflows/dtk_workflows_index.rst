@@ -36,13 +36,11 @@ The individual workflows are described in the sections below.
 Draft Design - Quickscan Validation
 -----------------------------------
 
-"Draft Design - Quickscan Validation" workflow is designed to optimize a heating network excluding the heat
-losses in the network. This allows for a much faster optimization than other optimization workflows. It is suggested to
-be used in the initial design phase of the large networks for fast iterations and/or debugging potential errors in the
-input ESDL file in a shorter time-frame. The optimization objective function includes the total OPEX of all assets and CAPEX of selected optional assets. This workflow uses `HiGHS <https://highs.dev//>`_ as the optimization solver.
-
-For more details regarding this workflow and the associated costs, see :ref:`regular-cost-section` and
-:ref:`end_scenario_sizing_no_heat_loss-section` section, respectively.
+The "Draft Design - Quickscan Validation" workflow uses the open-source `HiGHS <https://highs.dev/>`__ solver to
+optimize a district heating network with the
+:ref:`EndScenarioSizingNoHeatLosses <end_scenario_sizing_no_heat_loss-section>` workflow. For details
+of the workflow and its assumptions, see :ref:`Generic Workflows <chp_workflows>`; cost assumptions
+are described in :ref:`regular-cost-section`.
 
 
 .. _draft_design_optimization-section:
@@ -50,12 +48,10 @@ For more details regarding this workflow and the associated costs, see :ref:`reg
 Draft Design - Optimization
 -----------------------------------
 
-"Draft Design - Optimization" workflow is designed to optimize a heating network. The optimization objective function
-includes the total OPEX of all assets and CAPEX of selected optional assets. This workflow uses
-`HiGHS <https://highs.dev//>`_ as the optimization solver.
-
-For more details regarding this workflow and the associated costs, see :ref:`regular-cost-section` and
-:ref:`end_scenario_sizing-section` sections, respectively.
+The "Draft Design - Optimization" workflow uses the open-source `HiGHS <https://highs.dev/>`__ solver to optimize
+a district heating network with the :ref:`EndScenarioSizing <end_scenario_sizing-section>` workflow.
+For details of the workflow and its assumptions, see :ref:`Generic Workflows <chp_workflows>`; cost
+assumptions are described in :ref:`regular-cost-section`.
 
 
 .. _draft_design_optimization_eac-section:
@@ -63,12 +59,12 @@ For more details regarding this workflow and the associated costs, see :ref:`reg
 Draft Design - Optimization - EAC
 -----------------------------------
 
-"Draft Design - Optimization - EAC"  workflow is designed to optimize a heating network. The optimization objective
-function includes the total the Equivalent Annual Cost (EAC) of OPEX of all assets and the Equivalent Annual Cost (EAC)
-of CAPEX of selected optional assets. This workflow uses `HiGHS <https://highs.dev//>`_ as the optimization solver.
-
-For more details regarding this workflow and the associated costs, see :ref:`discounted-cost-section`
-and :ref:`end_scenario_sizing_discounted-section` sections, respectively.
+The "Draft Design - Optimization - EAC" workflow uses the open-source `HiGHS <https://highs.dev/>`__
+solver to optimize a district heating network with the
+:ref:`EndScenarioSizingDiscounted <end_scenario_sizing_discounted-section>` workflow. It expresses
+both operating and capital costs as Equivalent Annual Costs (EAC). For details of the workflow and
+its assumptions, see :ref:`Generic Workflows <chp_workflows>`; cost assumptions are described in
+:ref:`discounted-cost-section`.
 
 
 .. _draft_design_quickscan_validation_gurobi-section:
@@ -76,12 +72,13 @@ and :ref:`end_scenario_sizing_discounted-section` sections, respectively.
 Draft Design - Quickscan Validation - Gurobi
 --------------------------------------------
 
-"Draft Design - Quickscan Validation - Gurobi" workflow is designed to optimize a heating network. Problem
-formulation and the objective function are the same as in the :ref:`draft_design_quickscan_validation-section` workflow.
-The difference is that this workflow uses `Gurobi Optimizer <https://www.gurobi.com/>`_ as the optimization solver.
-
-Due to limited availability of Gurobi licenses, this workflow is recommended to be used only for very large networks where
-other optimization workflows take too long to converge.
+The "Draft Design - Quickscan Validation - Gurobi" workflow uses
+`Gurobi Optimizer <https://www.gurobi.com/>`_ with the same formulation as
+:ref:`Draft Design - Quickscan Validation <draft_design_quickscan_validation-section>`. It is
+intended for very large networks where the HiGHS option takes too long to converge, subject to
+Gurobi license availability. For details of the workflow and its assumptions, see
+:ref:`Generic Workflows <chp_workflows>`; cost assumptions are described in
+:ref:`regular-cost-section`.
 
 
 .. _draft_design_optimization_gurobi-section:
@@ -89,12 +86,13 @@ other optimization workflows take too long to converge.
 Draft Design - Optimization - Gurobi
 --------------------------------------------
 
-"Draft Design - Optimization - Gurobi" workflow is designed to optimize a heating network. Problem
-formulation and the objective function are the same as in the :ref:`draft_design_optimization-section` workflow.
-The difference is that this workflow uses `Gurobi Optimizer <https://www.gurobi.com/>`_ as the optimization solver.
-
-Due to limited availability of Gurobi licenses, this workflow is recommended to be used only for very large networks where
-other optimization workflows take too long to converge.
+The "Draft Design - Optimization - Gurobi" workflow uses
+`Gurobi Optimizer <https://www.gurobi.com/>`_ with the same formulation as
+:ref:`Draft Design - Optimization <draft_design_optimization-section>`. It is intended for very
+large networks where the HiGHS option takes too long to converge, subject to Gurobi license
+availability. For details of the workflow and its assumptions, see
+:ref:`Generic Workflows <chp_workflows>`; cost assumptions are described in
+:ref:`regular-cost-section`.
 
 
 .. _draft_design_optimization_eac_gurobi-section:
@@ -102,9 +100,10 @@ other optimization workflows take too long to converge.
 Draft Design - Optimization - EAC - Gurobi
 --------------------------------------------------
 
-"Draft Design - Optimization - EAC - Gurobi" workflow is designed to optimize a heating network. Problem formulation
-and the objective function are the same as in the :ref:`draft_design_optimization_eac-section` workflow. The difference is that
-this workflow uses `Gurobi Optimizer <https://www.gurobi.com/>`_ as the optimization solver.
-
-Due to limited availability of Gurobi licenses, this workflow is recommended to be used only for very large networks where
-other optimization workflows take too long to converge.
+The "Draft Design - Optimization - EAC - Gurobi" workflow uses
+`Gurobi Optimizer <https://www.gurobi.com/>`_ with the same formulation as
+:ref:`Draft Design - Optimization - EAC <draft_design_optimization_eac-section>`. It is intended for
+very large networks where the HiGHS-based EAC option takes too long to converge, subject to Gurobi
+license availability. For details of the workflow and its assumptions, see
+:ref:`Generic Workflows <chp_workflows>`; cost assumptions are described in
+:ref:`discounted-cost-section`.
