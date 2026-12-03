@@ -57,9 +57,9 @@ front end and their interpretation and use by the optimizer.
      - Number of installed Geothermal source (default=1)
      - \-
      - Required
-     - If state=OPTIONAL, Aggregation Count is the upper limit for the installed Geothermal sources.
+     - If state=ENABLED, Aggregation Count is the fixed number of installed Geothermal sources.
 
-       If state=ENABLED, Aggregation Count is the fixed number of installed Geothermal sources.
+       If state=OPTIONAL, Aggregation Count is the upper limit for the installed Geothermal sources.
    * - Ports
      - Inport and OutPort (1 of each)
      - The in port and the out port for the asset should be connected to

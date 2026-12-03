@@ -80,6 +80,11 @@ the front end and their interpretation and use by the optimizer.
        Required carrier temperatures are :math:`T_{PrimIn} > T_{PrimOut}`
 
        & :math:`T_{SecOut} > T_{SecIn}`
+
+       .. image:: ../images_dtk_assets/heat_pump_ports.svg
+         :alt: Water-to-water heat pump primary and secondary ports and flow directions
+         :width: 240px
+
      - \-
      - Required
      - Heat is transferred from the primary side to the secondary side of the heat pump

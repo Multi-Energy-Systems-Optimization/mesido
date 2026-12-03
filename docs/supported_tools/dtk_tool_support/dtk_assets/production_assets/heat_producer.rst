@@ -52,10 +52,9 @@ front end and their interpretation and use by the optimizer.
        Must be > 0.0
      - Watts
      - Required
-     - If state=OPTIONAL, Power is the upper limit for sizing the asset.
+     - If state=ENABLED, Power is the fixed size of the asset.
 
-       If state=ENABLED, Power is the fixed size of the asset.
-
+       If state=OPTIONAL, Power is the upper limit for sizing the asset.
    * - Ports
      - Inport and OutPort (1 of each)
      - The in port and the out port for the asset should be connected to

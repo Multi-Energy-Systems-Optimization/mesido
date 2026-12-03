@@ -32,9 +32,10 @@ front end and their interpretation and use by the optimizer.
        use the specific asset with all its specified attributes
 
        OPTIONAL:
-       allows the optimizer to determine if the asset is required
-       (if not then it will be removed from the network), else if the asset is
-       required then it will be sized appropriately
+       allows the optimizer to determine if the asset is required.
+
+       If not, the asset will be removed from the network. If it is required, the optimizer will
+       determine the Aggregation Count (the number of installed HT-ATES doublets).
    * - Basic attributes
      - Technical Lifetime
      - Operational lifetime of the asset (default=30, min=1, max=50)
@@ -58,7 +59,9 @@ front end and their interpretation and use by the optimizer.
      - Number of installed ATES doublets (default = 1)
      - \-
      - Required
-     - By increasing this number one increases the number of installed ATES doublets.
+     - If state=ENABLED, Aggregation Count is the fixed number of installed ATES doublets.
+
+       If state=OPTIONAL, Aggregation Count is the upper limit for the installed ATES doublets.
    * - Ports
      - Inport and OutPort (1 off each)
      - The in port and the out port for the asset should be connected to 1

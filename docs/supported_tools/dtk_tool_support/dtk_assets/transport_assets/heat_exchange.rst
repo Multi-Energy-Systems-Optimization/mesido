@@ -59,7 +59,9 @@ front end and their interpretation and use by the optimizer.
        secondary side).
      - W
      - Required
-     - \-
+     - If state=ENABLED, Capacity is the fixed size of the asset.
+
+       If state=OPTIONAL, Capacity is the upper limit for sizing the asset.
    * - Ports
      - Inport and OutPort (2 of each)
      - The in port and the out port for the heat exchanger primary and
@@ -80,6 +82,10 @@ front end and their interpretation and use by the optimizer.
        The lines in the diagram represent pipe, with the start of the line
        representing a pipe inlet and the arrow at the end of the line
        representing a pipe outlet.
+
+       .. image:: ../images_dtk_assets/heat_exchanger_ports.svg
+         :alt: Heat exchanger primary and secondary ports and flow directions
+         :width: 240px
      - \-
      - Required
      - Heat is transferred from the primary side to the secondary side
@@ -127,11 +133,9 @@ No asset-specific constraints are currently defined for the heat exchanger.
 
 Assumptions
 ^^^^^^^^^^^
-* The heat exchange operates with an efficiency that is constant over time. Efficiency is equal to the ratio of
-  the primary heat input to secondary heat output.
-* The primary side of the heat exchange must be connected to a hydraulic network with a lower supply temperature.
-  It behaves as a demand asset, and the physics described for demand assets in the :ref:`heat_physics_demand` section
-  applies to the primary side of the heat exchange.
-* The secondary side of the heat exchange must be connected to a hydraulic network with a higher supply temperature.
-  It behaves as a source asset, and the physics described for source assets in the :ref:`heat_physics_source` section
-  applies to the secondary side of the heat exchange.
+* The heat exchanger operates at a constant efficiency over time, defined as the ratio of secondary
+  heat output to primary heat input.
+* The primary side of the heat exchange must be connected to a hydraulic network with a lower supply temperature than the secondary side.
+  The asset-specific physics still needs to be added to the documentation, but the primary side behaves similarly to a demand asset, as described in the :ref:`heat_physics_demand` section.
+* The secondary side of the heat exchange must be connected to a hydraulic network with a higher supply temperature than the primary side.
+  The asset-specific physics still needs to be added to the documentation, but the secondary side behaves similarly to a source asset, as described in the :ref:`heat_physics_source` section.
