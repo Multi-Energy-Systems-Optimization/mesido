@@ -113,7 +113,7 @@ the `ESDL Energy Data Repository (EDR) <https://edr.hesi.energy/>`_.
 
 Constraints
 ^^^^^^^^^^^
-No assets specific constraints are defined for HT-ATES.
+No asset-specific constraints are currently defined for HT-ATES.
 
 Assumptions
 ^^^^^^^^^^^

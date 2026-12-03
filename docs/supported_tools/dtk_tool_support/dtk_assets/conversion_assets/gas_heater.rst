@@ -1,6 +1,6 @@
 Gas Heater
 ----------
-Gas heater is used to transfer heat to heat network by converting gas heat into heat through combustion.
+A gas heater burns gas to produce heat and supplies it to the heat network.
 
 Gas Heater Asset Attributes
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -46,12 +46,14 @@ front end and their interpretation and use by the optimizer.
      - Once-off costs occur once per lifetime span
    * - Basic attributes
      - Power
-     - Size of the heat pump in terms electical power input.
+     - Size of the asset in heat producing capacity.
 
        Must be > 0.0
      - Watts
      - Required
-     - If state=OPTIONAL: the Power is used as the upper limit for sizing the asset
+     - If state=OPTIONAL, Power is the upper limit for sizing the asset.
+
+       If state=ENABLED, Power is the fixed size of the asset.
 
    * - Basic attributes
      - Efficiency
@@ -62,7 +64,7 @@ front end and their interpretation and use by the optimizer.
        (default=1.0, min=0.0, max=1.0).
      - \-
      - Optional
-     - Default value of Efficiency is 1.0 in optimizer if nothing is specified in the ESDL
+     - \-
 
    * - Ports
      - Inport and OutPort (1 of each)
@@ -125,9 +127,10 @@ the `ESDL Energy Data Repository (EDR) <https://edr.hesi.energy/>`_.
 
 Constraints
 ^^^^^^^^^^^
-No assets specific constraints are defined for the gas heater.
+No asset-specific constraints are currently defined for the gas heater.
 
-Assumtions
-^^^^^^^^^^
-* The gas heater operates with an efficiency that is constant over time. Efficiency is equal to the ratio of thermal power output to gas (fuel) power input.
-* It behaves as a source asset, and the physics described for source assets in the :ref:`heat_physics_source` section applies to the gas heater.
+Assumptions
+^^^^^^^^^^^
+* Natural gas is assumed to be the fuel source.
+* The gas heater operates with a constant efficiency over time, defined as the ratio of thermal power output to gas power input.
+* The asset-specific physics still needs to be added to the documentation, but the it behaves similarly to a source asset, as described in the :ref:`heat_physics_source` section.

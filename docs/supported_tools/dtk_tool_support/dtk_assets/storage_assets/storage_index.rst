@@ -1,7 +1,7 @@
 Storage Assets
 ==============
 
-In DTK storage assets are used store heat in heat network.
+In DTK storage assets are used to store heat in the heat network.
 
 The following storage assets are supported in DTK:
 

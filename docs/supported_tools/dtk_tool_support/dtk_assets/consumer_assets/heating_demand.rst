@@ -61,7 +61,7 @@ front end and their interpretation and use by the optimizer.
 
    * - InPort-Profile (UI label & not an ESL attribute)
      - Profile class
-     - The in port should have a yearly heating demand profile assigned.
+     - The in port should have a yearly heating demand profile assigned
      - \-
      - Required
      - \-
@@ -74,8 +74,15 @@ front end and their interpretation and use by the optimizer.
      - \-
 
    * - InPort-Profile (UI label & not an ESL attribute)
-     - Type
-     - Predefined quantity and units": use the predefine quantities and untis
+     - Profile type
+     - Input
+     - \-
+     - Required
+     - \-
+
+   * - InPort-Profile (UI label & not an ESL attribute)
+     - Quantity and unit type
+     - Predefined quantity and units: use the defined quantities and units
      - \-
      - Required
      - \-
@@ -121,8 +128,11 @@ the `ESDL Energy Data Repository (EDR) <https://edr.hesi.energy/>`_.
 
 Demand Profiles
 ^^^^^^^^^^^^^^^
-* Each of the heating demand assets must have a defined `heating demand profile <https://dhcn-design-toolkit-documentation.readthedocs.io/en/latest/2_common_tasks/define_collective_heating_demand_cluster.html#add-the-heating-demand-profile>`_. See the hyperlink for more details on how to define the heating demand profile.
+* Each heat demand must have a demand profile specified. See the
+  `heating demand profile <https://dhcn-design-toolkit-documentation.readthedocs.io/en/latest/2_common_tasks/define_collective_heating_demand_cluster.html#add-the-heating-demand-profile>`_ link for instructions on how to add one.
 
 Assumptions
 ^^^^^^^^^^^
 * The physics described for demand assets in the :ref:`heat_physics_demand` section applies to the heating demand asset.
+* This asset is never sized during the optimization.
+* No heat demand curtailment is applied, so the network must meet the specified heat demand at every time step for the optimization to succeed.

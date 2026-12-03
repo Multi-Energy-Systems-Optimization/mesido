@@ -1,7 +1,7 @@
 Production Assets
 ==================
 
-In DTK production assets are used transfer heat to heat network.
+In DTK production assets are used to transfer heat to the heat network.
 
 The following production assets are supported in DTK:
 

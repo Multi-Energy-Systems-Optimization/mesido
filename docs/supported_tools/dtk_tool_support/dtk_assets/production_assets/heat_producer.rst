@@ -1,6 +1,6 @@
 Heat Producer
 -------------
-Heat producer is a generic heat source asset which is used to transfer heat to heat network. It can be used to represent
+Heat producer is a generic heat source asset which is used to transfer heat to the heat network. It can be used to represent
 a heat source, with user defined inputs, that is not currently available in the pre-configured asset lists.
 
 Heat Producer Asset Attributes
@@ -37,7 +37,7 @@ front end and their interpretation and use by the optimizer.
 
        (if not then it will be removed from the network), else if
 
-       the asset is required then it will be sized appropriately"
+       the asset is required then it will be sized appropriately
 
    * - Basic attributes
      - Technical Lifetime
@@ -52,7 +52,9 @@ front end and their interpretation and use by the optimizer.
        Must be > 0.0
      - Watts
      - Required
-     - \-
+     - If state=OPTIONAL, Power is the upper limit for sizing the asset.
+
+       If state=ENABLED, Power is the fixed size of the asset.
 
    * - Ports
      - Inport and OutPort (1 of each)
@@ -71,7 +73,7 @@ front end and their interpretation and use by the optimizer.
 
    * - Cost Information
      - Investment Costs
-     - CAPEX: Once-off cost linked to the size (secondary heat produced) of the asset
+     - CAPEX: Once-off cost linked to the size of the asset
      - EUR/MW or EUR/kW
      - Required
      - \-
@@ -83,13 +85,13 @@ front end and their interpretation and use by the optimizer.
      - \-
    * - Cost Information
      - Variable Operational Costs
-     - OPEX: cost linked to electrical power consumption over time of the asset
+     - OPEX: Cost linked to heat produced over time
      - EUR/MWh
      - Required
      - \-
    * - Cost Information
      - Fixed Maintenance Costs
-     - OPEX: Cost per year linked to the size (secondary heat produced)  of the asset
+     - OPEX: Cost per year linked to the size of the asset
      - EUR/MW or EUR/MW/yr or
 
        EUR/kW or EUR/kW/yr
@@ -97,7 +99,7 @@ front end and their interpretation and use by the optimizer.
      - \-
    * - Cost Information
      - Fixed Operational Costs
-     - OPEX: Cost per year linked to the size  (secondary heat produced)  of the asset
+     - OPEX: Cost per year linked to the size of the asset
      - EUR/MW or EUR/MW/yr or
 
        EUR/kW or EUR/kW/yr
@@ -114,12 +116,18 @@ the `ESDL Energy Data Repository (EDR) <https://edr.hesi.energy/>`_.
 
 Constraints
 ^^^^^^^^^^^
-* Profile constraints:
-    * Profile constraints includes a profile that defines the maximum heat production over time. The profile is defined as a time series of values that represent the maximum heat production at each time step.
-    * If a profile constraint is defined while State attribute of heat producer is set to "Optional", the optimizer will scale the profile given in the profile constraint with Power attribute value so that the resulting heat production does not exceed the scaled profile at any given time step.
-    * If a profile constraint is defined while State attribute of heat producer is set as "Enabled", the optimizer will ensure that the heat production does not exceed the profile that is defined in the profile constraint at any given time steps.
-* Range constraints:
-    * UPCOMING: Range constraints are not yet implemented for heat producer asset.
+Profile constraints:
+
+* A profile constraint lets the user specify a time-dependent maximum heat production profile for
+  the asset.
+* For an OPTIONAL heat producer, the optimizer scales the profile by the asset's size and enforces
+  the scaled maximum at each time step.
+* For an ENABLED heat producer, the optimizer enforces the specified profile as the maximum heat
+  production at each time step.
+
+Range constraints:
+
+* UPCOMING: Range constraints are not yet implemented for heat producer asset.
 
 Assumptions
 ^^^^^^^^^^^

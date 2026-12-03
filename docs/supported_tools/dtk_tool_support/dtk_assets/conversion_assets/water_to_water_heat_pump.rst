@@ -1,7 +1,7 @@
 Water to Water Heat Pump
 ------------------------
-Water-to-water heat pump is used to transfer heat from a lower temperature water source (i.e. lower temperature heat network)
-to a higher temperature water sink (i.e. higher temperature heat network) by converting electrical energy into heat.
+A water-to-water heat pump uses electrical energy to transfer heat from a lower-temperature network
+to a higher-temperature network. These two networks are hydraulically decoupled.
 
 
 Water-to-Water Heat Pump Asset Attributes
@@ -38,7 +38,7 @@ the front end and their interpretation and use by the optimizer.
 
        (if not then it will be removed from the network), else if
 
-       the asset is required then it will be sized appropriately"
+       the asset is required then it will be sized appropriately
 
    * - Basic attributes
      - Technical Lifetime
@@ -48,28 +48,26 @@ the front end and their interpretation and use by the optimizer.
      - Once-off costs occur once per lifetime span
    * - Basic attributes
      - Power
-     - Size of the heat pump in terms electical power input.
+     - Size of the heat pump in heat producing capacity (secondary side).
 
        Must be > 0.0
      - Watts
      - Required
-     - The electrical power capacity is used in conjuction with the COP
+     - If state=OPTIONAL, Power is the upper limit for sizing the asset.
 
-       to determine the heat produced on the heat pump secondary side
-
-       If state=OPTIONAL: the Power is used as the upper limit for sizing the asset
+       If state=ENABLED, Power is the fixed size of the asset.
 
    * - Basic attributes
      - COP
      - Coefficient of performance of the heat pump
      - \-
      - Required
-     - See heat pump Power attribute
+     - The combination of the COP, realized thermal usage and variable operational cost input (EUR/Wh) value is used to calculate
+     
+       the variable operational cost (EUR) of the asset
    * - Ports
      - Inport and OutPort (2 of each)
-     - Both the primary and secondary sides of heat pump have in-port
-
-       and out-port.
+     - Both the primary and secondary sides of heat pump have an InPort and OutPort
 
        Required port naming convention is PrimIn, PrimOut, SecIn, SecOut.
 
@@ -81,10 +79,10 @@ the front end and their interpretation and use by the optimizer.
 
        Required carrier temperatures are :math:`T_{PrimIn} > T_{PrimOut}`
 
-       & :math:`T_{SecOUT} > T_{SecIN}`
+       & :math:`T_{SecOut} > T_{SecIn}`
      - \-
      - Required
-     - Heat is transferred from the primary side to the secondary side
+     - Heat is transferred from the primary side to the secondary side of the heat pump
 
        (2 hydraulically decoupled networks).
    * - Cost Information
@@ -101,7 +99,7 @@ the front end and their interpretation and use by the optimizer.
      - \-
    * - Cost Information
      - Variable Operational Costs
-     - OPEX: cost linked to electrical power consumption over time of the asset
+     - OPEX: Cost linked to electrical power consumption over time of the asset
      - EUR/MWh
      - Required
      - \-
@@ -138,15 +136,17 @@ the `ESDL Energy Data Repository (EDR) <https://edr.hesi.energy/>`_.
 
 Constraints
 ^^^^^^^^^^^
-No assets specific constraints are defined for the water-to-water-heatpump.
+No asset-specific constraints are currently defined for the water-to-water heat pump.
 
 
 Assumptions
 ^^^^^^^^^^^
-* The primary side of the heat pump must be connected to a hydraulic network with a lower supply temperature. It behaves as a demand asset, and the physics described for demand assets in the :ref:`heat_physics_demand` section applies to the primary side of the heat pump.
-* The secondary side of the heat pump must be connected to a hydraulic network with a higher supply temperature. It behaves as a source asset, and the physics described for source assets in the :ref:`heat_physics_source` section applies to the secondary side of the heat pump.
-* The heat pump operates with a Coefficient of Performance (COP) that is constant over time. COP is equal to the ratio of the secondary heat output to electrical power input. This defines the relationship between the heat input on the primary side and the heat output on the secondary side of the heat pump. The influence of the outside air temperature variations on the COP is not currently taken into account.
+* The primary side of the heat pump must be connected to a hydraulic network with a lower supply temperature than the secondary side. The asset-specific physics still needs to be added to the documentation, but the primary side behaves similarly to a demand asset, as described in the :ref:`heat_physics_demand` section.
+* The secondary side of the heat pump must be connected to a hydraulic network with a higher supply temperature than the primary side. The asset-specific physics still needs to be added to the documentation, but the secondary side behaves similarly to a source asset, as described in the :ref:`heat_physics_source` section.
+* The heat pump's coefficient of performance (COP) is assumed to be constant over time. Where
+  :math:`COP = \frac{\dot{Q}_{Sec}}{P_{consumed}}` and :math:`\dot{Q}_{Prim} + \dot{P}_{consumed} = \dot{Q}_{Sec}`.
+* The effect of outdoor air temperature variations on the COP is not currently taken into account.
 
-.. TODO: Currently primary and secondary sides are referring to physics of demand and source.
+.. TODO: Add heat pump physics. Currently primary and secondary sides are referring to physics of demand and source.
 
   Once heat_physics.rst is updated to include heat pump physics, this should be updated to refer to that section instead.

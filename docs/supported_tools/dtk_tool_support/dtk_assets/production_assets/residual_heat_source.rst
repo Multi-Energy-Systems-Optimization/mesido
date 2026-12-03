@@ -1,11 +1,12 @@
 Residual Heat Source: Industrial Waste Heat
 -------------------------------------------
-Residual heat source is used to model residual heat production assets such as data centers or industry. It is used to transfer heat to heat network.
+A residual heat source models waste heat from sources such as data centers and industrial facilities
+and supplies it to the heat network.
 
 Residual Heat Source Asset Attributes
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-The following table provides an overview of the relevant attributes for this asset, including their configuration in the
-front end and their interpretation and use by the optimizer.
+The following table provides an overview of the relevant attributes for this asset, including their
+configuration in the front end and their interpretation and use by the optimizer.
 
 .. list-table:: Asset Attributes
    :widths: 35 25 60 25 25 70
@@ -36,7 +37,7 @@ front end and their interpretation and use by the optimizer.
 
        (if not then it will be removed from the network), else if
 
-       the asset is required then it will be sized appropriately"
+       the asset is required then it will be sized appropriately
 
    * - Basic attributes
      - Technical Lifetime
@@ -70,7 +71,7 @@ front end and their interpretation and use by the optimizer.
 
    * - Cost Information
      - Investment Costs
-     - CAPEX: Once-off cost linked to the size (secondary heat produced) of the asset
+     - CAPEX: Once-off cost linked to the size (heat produced) of the asset
      - EUR/MW or
 
        EUR/kW
@@ -84,13 +85,13 @@ front end and their interpretation and use by the optimizer.
      - \-
    * - Cost Information
      - Variable Operational Costs
-     - OPEX: cost linked to electrical power consumption over time of the asset
+     - OPEX: Cost linked to heat produced over time
      - EUR/MWh
      - Required
      - \-
    * - Cost Information
      - Fixed Maintenance Costs
-     - OPEX: Cost per year linked to the size (secondary heat produced)  of the asset
+     - OPEX: Cost per year linked to the size (heat produced)  of the asset
      - EUR/MW or EUR/MW/yr or
 
        EUR/kW or EUR/kW/yr
@@ -98,7 +99,7 @@ front end and their interpretation and use by the optimizer.
      - \-
    * - Cost Information
      - Fixed Operational Costs
-     - OPEX: Cost per year linked to the size  (secondary heat produced)  of the asset
+     - OPEX: Cost per year linked to the size (heat produced)  of the asset
      - EUR/MW or EUR/MW/yr or
 
        EUR/kW or EUR/kW/yr
@@ -117,12 +118,18 @@ the `ESDL Energy Data Repository (EDR) <https://edr.hesi.energy/>`_.
 
 Constraints
 ^^^^^^^^^^^
-* Profile constraints:
-    * Profile constraints includes a profile that defines the maximum heat production over time. The profile is defined as a time series of values that represent the maximum heat production at each time step.
-    * If a profile constraint is defined while State attribute of residual heat source is set to "Optional", the optimizer will scale the profile given in the profile constraint with Power attribute value so that the resulting heat power produced by the asset does not exceed the scaled profile at any given time step.
-    * If a profile constraint is defined while State attribute of residual heat source is set as "Enabled", the optimizer will ensure that the resulting heat power produced by the asset does not exceed the profile defined in the profile constraint at any given time step.
-* Range constraints:
-    * UPCOMING: Range constraints are not yet implemented for residual heat source asset.
+Profile constraints:
+
+* A profile constraint lets the user specify a time-dependent maximum heat production profile for
+  the asset.
+* For an OPTIONAL heat producer, the optimizer scales the profile by the asset's size and enforces
+  the scaled maximum at each time step.
+* For an ENABLED heat producer, the optimizer enforces the specified profile as the maximum heat
+  production at each time step.
+
+Range constraints:
+
+* UPCOMING: Range constraints are not yet implemented for residual heat source asset.
 
 Assumptions
 ^^^^^^^^^^^

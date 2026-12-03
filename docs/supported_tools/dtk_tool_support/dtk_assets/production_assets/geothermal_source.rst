@@ -1,6 +1,6 @@
 Geothermal Source
 -----------------
-Geothermal source is used to model geothermal doublets. It is used to transfer heat to heat network.
+Geothermal source is used to model geothermal doublets that supply heat to the network.
 
 Geothermal Source Asset Attributes
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -35,9 +35,8 @@ front end and their interpretation and use by the optimizer.
        OPTIONAL:
        allows the optimizer to determine if the asset is required
 
-       (if not then it will be removed from the network), else if
-
-       the asset is required then it will be sized appropriately"
+       If not, the asset will be removed from the network. If it is required, the optimizer will
+       determine the Aggregation Count (the number of installed geothermal sources).
 
    * - Basic attributes
      - Technical Lifetime
@@ -58,7 +57,9 @@ front end and their interpretation and use by the optimizer.
      - Number of installed Geothermal source (default=1)
      - \-
      - Required
-     - By increasing this number one increases the number of installed Geothermal source.
+     - If state=OPTIONAL, Aggregation Count is the upper limit for the installed Geothermal sources.
+
+       If state=ENABLED, Aggregation Count is the fixed number of installed Geothermal sources.
    * - Ports
      - Inport and OutPort (1 of each)
      - The in port and the out port for the asset should be connected to
@@ -76,7 +77,7 @@ front end and their interpretation and use by the optimizer.
 
    * - Cost Information
      - Investment Costs
-     - CAPEX: Once-off cost linked to the size (secondary heat produced) of the asset
+     - CAPEX: Once-off cost linked to the size (heat produced) of the asset
      - EUR/MW or
 
        EUR/kW
@@ -90,13 +91,13 @@ front end and their interpretation and use by the optimizer.
      - \-
    * - Cost Information
      - Variable Operational Costs
-     - OPEX: cost linked to electrical power consumption over time of the asset
+     - OPEX: Cost linked to heat produced over time
      - EUR/MWh
      - Required
      - \-
    * - Cost Information
      - Fixed Maintenance Costs
-     - OPEX: Cost per year linked to the size (secondary heat produced)  of the asset
+     - OPEX: Cost per year linked to the size (heat produced)  of the asset
      - EUR/MW or EUR/MW/yr or
 
        EUR/kW or EUR/kW/yr
@@ -104,7 +105,7 @@ front end and their interpretation and use by the optimizer.
      - \-
    * - Cost Information
      - Fixed Operational Costs
-     - OPEX: Cost per year linked to the size  (secondary heat produced)  of the asset
+     - OPEX: Cost per year linked to the size (heat produced)  of the asset
      - EUR/MW or EUR/MW/yr or
 
        EUR/kW or EUR/kW/yr
@@ -124,12 +125,15 @@ the `ESDL Energy Data Repository (EDR) <https://edr.hesi.energy/>`_.
 
 Constraints
 ^^^^^^^^^^^
-* Profile constraints:
-    * Profile constraints includes a profile that defines the maximum heat production over time. The profile is defined as a time series of values that represent the maximum heat production at each time step.
-    * If a profile constraint is defined while State attribute of geothermal source is set to "Optional", the optimizer will scale the profile given in the profile constraint with Power attribute value so that the heat power produced by single doublet of the asset does not exceed the scaled profile at any given time step.
-    * If a profile constraint is defined while State attribute of geothermal source is set as "Enabled", the optimizer will ensure that the resulting heat power produced by single doublet of the asset does not exceed the profile defined in the profile constraint at any given time step.
-* Range constraints:
-    * UPCOMING: Range constraints are not yet implemented for the geothermal source asset.
+Profile constraints:
+
+* Profile constraints includes a profile that defines the maximum heat production over time. The profile is defined as a time series of values that represent the maximum heat production at each time step.
+* If a profile constraint is defined while State attribute of geothermal source is set to "OPTIONAL", the optimizer will scale the profile given in the profile constraint with Power attribute value so that the heat power produced by single doublet of the asset does not exceed the scaled profile at any given time step.
+* If a profile constraint is defined while State attribute of geothermal source is set as "ENABLED", the optimizer will ensure that the resulting heat power produced by single doublet of the asset does not exceed the profile defined in the profile constraint at any given time step.
+
+Range constraints:
+
+* UPCOMING: Range constraints are not yet implemented for the geothermal source asset.
 
 Assumptions
 ^^^^^^^^^^^

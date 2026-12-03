@@ -115,7 +115,7 @@ the `ESDL Energy Data Repository (EDR) <https://edr.hesi.energy/>`_.
 
 Constraints
 ^^^^^^^^^^^
-No assets specific constraints are defined for the surface tank storage asset.
+No asset-specific constraints are currently defined for the surface tank storage asset.
 
 Assumptions
 ^^^^^^^^^^^

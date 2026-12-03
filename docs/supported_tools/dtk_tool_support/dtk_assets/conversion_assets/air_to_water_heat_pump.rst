@@ -1,6 +1,6 @@
 Air to Water Heat Pump
 ----------------------
-Air-to-water heat pump is used to transfer heat from a lower temperature air source to a higher temperature water sink (i.e. heat network) by converting electrical energy into heat.
+Air-to-water heat pump is used to transfer heat from a lower temperature air source to a higher temperature water sink (i.e., the heat network) by converting electrical energy into heat.
 
 Air-to-Water Heat Pump Asset Attributes
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -46,26 +46,26 @@ front end and their interpretation and use by the optimizer.
      - Once-off costs occur once per lifetime span
    * - Basic attributes
      - Power
-     - Size of the heat pump in terms electical power input.
+     - Size of the heat pump in heat producing capacity.
 
        Must be > 0.0
      - Watts
      - Required
-     - The electrical power capacity is used in conjuction with the COP
+     - If state=OPTIONAL, Power is the upper limit for sizing the asset.
 
-       to determine the heat produced on the heat pump secondary side
-
-       If state=OPTIONAL: the Power is used as the upper limit for sizing the asset
+       If state=ENABLED, Power is the fixed size of the asset.
 
    * - Basic attributes
      - COP
      - Coefficient of performance of the heat pump
      - \-
      - Required
-     - See heat pump Power attribute
+     - The combination of the COP, realized thermal usage and variable operational cost input (EUR/Wh) value is used to calculate
+     
+       the variable operational cost (EUR) of the asset.
    * - Ports
      - Inport and OutPort (1 of each)
-     - Only the secondary sides of heat pump has in-port and out-port.
+     - Only the secondary sides of heat pump has an InPort and OutPort.
 
        Required port naming convention is SecIn, SecOut.
 
@@ -91,7 +91,7 @@ front end and their interpretation and use by the optimizer.
      - \-
    * - Cost Information
      - Variable Operational Costs
-     - OPEX: cost linked to heat produced over time (not elect usage)
+     - OPEX: Cost linked to electrical power consumption over time of the asset
      - EUR/MWh
      - Required
      - \-
@@ -105,7 +105,7 @@ front end and their interpretation and use by the optimizer.
      - \-
    * - Cost Information
      - Fixed Operational Costs
-     - OPEX: Cost per year linked to the size  (secondary heat produced)  of the asset
+     - OPEX: Cost per year linked to the size  (heat produced)  of the asset
      - EUR/MW or EUR/MW/yr or
 
        EUR/kW or EUR/kW/yr
@@ -124,9 +124,11 @@ the `ESDL Energy Data Repository (EDR) <https://edr.hesi.energy/>`_.
 
 Constraints
 ^^^^^^^^^^^
-No assets specific constraints are defined for the air-to-water-heatpump.
+No asset-specific constraints are currently defined for the air-to-water heat pump.
 
 Assumptions
 ^^^^^^^^^^^
-* The air-to-water-heatpump operates with a Coefficient of Performance (COP) that is constant over time. COP is equal to the ratio of the secondary heat output to electrical power input. The influence of the outside air temperature variations on the COP is not currently taken into account.
-* The secondary side of the heat pump must be connected to a hydraulic network. It behaves as a source asset, and the physics described for source assets in the :ref:`heat_physics_source` section applies to the secondary side of the heat pump.
+* The primary side of the heat pump is currently not modeled.
+* The secondary side of the heat pump must be connected to a hydraulic network. Its asset-specific physics still needs to be added to the documentation, but it behaves similarly to a source asset, as described in the :ref:`heat_physics_source` section.
+* The heat pump's coefficient of performance (COP) is assumed to be constant over time, where :math:`COP = \frac{\dot{Q}_{Sec}}{\dot{P}_{consumed}}`.
+* The effect of outdoor air temperature variations on the COP is not currently taken into account.
