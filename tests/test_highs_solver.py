@@ -22,7 +22,7 @@ import rtctools_highs  # noqa: F401 — registers the pinned HiGHS plugin with C
 # when that pin changes — the upstream release tag encodes the bundled HiGHS
 # version (format: "highs-<HIGHS_VERSION>-casadi-<CASADI_VERSION>", see
 # https://github.com/rtc-tools/rtc-tools-casadi-plugins/tags).
-EXPECTED_HIGHS_VERSION = "1.15.1"
+EXPECTED_HIGHS_VERSION = "1.16.0"
 
 
 def _make_solver(**highs_opts):

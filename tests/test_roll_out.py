@@ -186,7 +186,7 @@ class TestRollOutOptimization(TestCase):
                     np.testing.assert_(
                         year_prod + atol > fraction_util * year_max_power_hour,
                         f"{asset} is not meeting the minimum operational requirement of "
-                        f"{fraction_util*year_max_power_hour}, and produces only {year_prod}.",
+                        f"{fraction_util * year_max_power_hour}, and produces only {year_prod}.",
                     )
 
         # Yearly periodicity of ATES
@@ -290,7 +290,7 @@ class TestRollOutOptimization(TestCase):
         # Check if all demands placed
         for d in solution.energy_system_components.get("heat_demand", []):
             np.testing.assert_(
-                np.isclose(results[f"{d}__asset_is_realized_{solution._years -1}"], 1, atol=atol),
+                np.isclose(results[f"{d}__asset_is_realized_{solution._years - 1}"], 1, atol=atol),
                 f"{d} is not placed at the end of the simulation",
             )
 

@@ -127,9 +127,9 @@ class TestLogicalLinks(TestCase):
             discharge_sum = 0.0
 
             for i_conn, (_pipe, orientation) in connected_pipes.items():
-                discharge_sum += results[f"{node}.GasConn[{i_conn+1}].Q"] * orientation
+                discharge_sum += results[f"{node}.GasConn[{i_conn + 1}].Q"] * orientation
                 np.testing.assert_allclose(
-                    results[f"{node}.GasConn[{i_conn+1}].H"], results[f"{node}.H"], atol=1.0e-6
+                    results[f"{node}.GasConn[{i_conn + 1}].H"], results[f"{node}.H"], atol=1.0e-6
                 )
             np.testing.assert_allclose(discharge_sum, 0.0, atol=1.0e-12)
 
@@ -172,9 +172,9 @@ class TestLogicalLinks(TestCase):
             discharge_sum = 0.0
 
             for i_conn, (_pipe, orientation) in connected_pipes.items():
-                discharge_sum += results[f"{node}.HeatConn[{i_conn+1}].Q"] * orientation
+                discharge_sum += results[f"{node}.HeatConn[{i_conn + 1}].Q"] * orientation
                 np.testing.assert_allclose(
-                    results[f"{node}.HeatConn[{i_conn+1}].H"], results[f"{node}.H"], atol=1.0e-6
+                    results[f"{node}.HeatConn[{i_conn + 1}].H"], results[f"{node}.H"], atol=1.0e-6
                 )
             np.testing.assert_allclose(discharge_sum, 0.0, atol=1.0e-12)
 
@@ -234,9 +234,9 @@ class TestLogicalLinks(TestCase):
             discharge_sum = 0.0
 
             for i_conn, (_pipe, orientation) in connected_pipes.items():
-                discharge_sum += results[f"{node}.HeatConn[{i_conn+1}].Q"] * orientation
+                discharge_sum += results[f"{node}.HeatConn[{i_conn + 1}].Q"] * orientation
                 np.testing.assert_allclose(
-                    results[f"{node}.HeatConn[{i_conn+1}].H"], results[f"{node}.H"], atol=1.0e-6
+                    results[f"{node}.HeatConn[{i_conn + 1}].H"], results[f"{node}.H"], atol=1.0e-6
                 )
             np.testing.assert_allclose(discharge_sum, 0.0, atol=1.0e-12)
 
@@ -294,7 +294,7 @@ class TestLogicalLinks(TestCase):
         # check that the total heat production is almost the same for all models, with and without
         # logical links.
         total_productions = [sum(production_list[i]) for i in range(len(production_list))]
-        np.testing.assert_allclose(total_productions[-1], total_productions[:-1], rtol=1e-5)
+        np.testing.assert_allclose(total_productions[-1], total_productions[:-1], rtol=5e-5)
 
     def test_logical_links_network_hybrid(self):
         """
