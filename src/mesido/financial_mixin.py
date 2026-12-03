@@ -1099,11 +1099,7 @@ class FinancialMixin(
                 )
                 constraints.append(
                     (
-                        (
-                            cumulative_investments_made
-                            - capex_sym
-                        )
-                        / nominal,
+                        (cumulative_investments_made - capex_sym) / nominal,
                         -np.inf,
                         0.0,
                     )

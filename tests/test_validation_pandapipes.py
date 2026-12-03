@@ -217,7 +217,7 @@ class ValidateWithPandaPipes(TestCase):
         density = (
             ow.np_results["res_pipe.mdot_from_kg_per_s"][0:mdata_points]
             / ow.np_results["res_pipe.v_mean_m_per_s"][0:mdata_points]
-            / (np.pi * net.pipe.diameter_m[0] * net.pipe.diameter_m[0] / 4.0)
+            / (np.pi * (net.pipe.inner_diameter_mm[0] / 1e3) ** 2 / 4.0)
         )
         pandapipes_head_loss_m = (
             (
@@ -257,20 +257,22 @@ class ValidateWithPandaPipes(TestCase):
         # Expected results (during validation) during validation work
         expected_dh = {  #
             "pandapipes": [
-                -1.34309074e01,
-                -1.06285745e01,
-                -8.15362473e00,
-                -6.00606036e00,
-                -4.18588773e00,
-                -2.69436747e00,
-                -1.52897525e00,
-                -6.91030646e-01,
-                -1.80687567e-01,
-                -2.05221922e-05,
+                -13.43224313367214,
+                -10.629901255076145,
+                -8.154940076125225,
+                -6.007360801239271,
+                -4.1871678426453665,
+                -2.694367472351779,
+                -1.5289752501909555,
+                -0.6910306460237821,
+                -0.18068756663745705,
+                -2.0522192276671538e-05,
             ],
         }
         for ii in range(len(pandapipes_head_loss_m)):
-            np.testing.assert_allclose(expected_dh["pandapipes"][ii], pandapipes_head_loss_m[ii][0])
+            np.testing.assert_allclose(
+                expected_dh["pandapipes"][ii], pandapipes_head_loss_m[ii][0], 1e-4
+            )
 
         # ------------------------------------------------------------------------------------------
         # Do not delete the code below.

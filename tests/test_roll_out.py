@@ -186,7 +186,7 @@ class TestRollOutOptimization(TestCase):
                     np.testing.assert_(
                         year_prod + atol > fraction_util * year_max_power_hour,
                         f"{asset} is not meeting the minimum operational requirement of "
-                        f"{fraction_util*year_max_power_hour}, and produces only {year_prod}.",
+                        f"{fraction_util * year_max_power_hour}, and produces only {year_prod}.",
                     )
 
         # Yearly periodicity of ATES
