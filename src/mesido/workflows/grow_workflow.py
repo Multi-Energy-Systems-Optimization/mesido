@@ -658,7 +658,7 @@ class EndScenarioSizing(
             for producer in self.energy_system_components.get("heat_source", []):
                 max_size_key = f"{producer}__max_size"
 
-                max_size = float(results[max_size_key])
+                max_size = float(results[max_size_key][0])
                 upper_bound = self._get_max_value(bounds[max_size_key][1])
                 near_upper_bound = np.isclose(max_size, upper_bound, rtol=tolerance, atol=1.0e-9)
                 if not near_upper_bound:
@@ -680,7 +680,7 @@ class EndScenarioSizing(
             velocity_check = coeff_limit * self.heat_network_settings["maximum_velocity"]
             high_velocity_pipes = set()
             for pipe in self.energy_system_components.get("heat_pipe", []):
-                diameter = float(results[f"{pipe}__hn_diameter"])
+                diameter = float(results[f"{pipe}__hn_diameter"][0])
 
                 diameter_upper_bound = self._get_max_value(bounds[f"{pipe}__hn_diameter"][1])
                 near_upper_bound = np.isclose(

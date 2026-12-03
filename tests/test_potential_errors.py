@@ -35,8 +35,9 @@ class MockESDLProfileReader(ESDLProfileReader):
         self._loaded_profiles = pd.read_csv(
             file_path,
             index_col="DateTime",
-            date_parser=lambda x: pd.to_datetime(x).tz_convert(datetime.timezone.utc),
+            parse_dates=["DateTime"],
         )
+        self._loaded_profiles.index = self._loaded_profiles.index.tz_convert(datetime.timezone.utc)
 
     def _load_profile_timeseries_from_database(self, profile: esdl.InfluxDBProfile) -> pd.Series:
         return self._loaded_profiles[profile.id]

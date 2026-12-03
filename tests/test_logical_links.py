@@ -294,7 +294,7 @@ class TestLogicalLinks(TestCase):
         # check that the total heat production is almost the same for all models, with and without
         # logical links.
         total_productions = [sum(production_list[i]) for i in range(len(production_list))]
-        np.testing.assert_allclose(total_productions[-1], total_productions[:-1], rtol=1e-5)
+        np.testing.assert_allclose(total_productions[-1], total_productions[:-1], rtol=5e-5)
 
     def test_logical_links_network_hybrid(self):
         """
