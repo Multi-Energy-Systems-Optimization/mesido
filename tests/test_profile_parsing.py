@@ -408,7 +408,7 @@ class TestProfileLoading(unittest.TestCase):
             expected_array, problem.get_timeseries("Hydrogen.price_profile").values
         )
 
-    def test_loading_profile_from_esdl(self):
+    def test_loading_from_influxdb_profile(self):
         """
         This test loads a problem using an ESDL file which has influxDB profiles
         specified, and checks if the profile_parser correctly loads those profiles
@@ -439,13 +439,11 @@ class TestProfileLoading(unittest.TestCase):
                 atol=1e-2,
             )
 
-    def test_loading_from_timeseries_profile(self):
+    def test_loading_from_esdl_timeseries_profile(self):
         """
         This test loads a problem using an ESDL file which has TimeSeriesProfile profiles
         specified, and checks if the profile_parser correctly loads those profiles
         and checks for their correctness against manually.
-
-        TimeSeriesProfiles are used for heating demand and maximum heat source profiles.
 
         Checks:
             - that the timezone setting is correct
@@ -485,8 +483,6 @@ class TestProfileLoading(unittest.TestCase):
         specified, and checks if the profile_parser correctly loads those profiles
         and checks for their correctness against manually.
 
-        DateTimeProfiles are used for heating demand and maximum heat source profiles.
-
         Checks:
             - that the timezone setting is correct
             - that loading of the demand profiles of the heating demands and
@@ -524,10 +520,8 @@ class TestProfileLoading(unittest.TestCase):
         This test loads a problem using an ESDL file which has DataTableProfile profiles
         specified, and checks if the profile_parser correctly loads those profiles
         and checks for their correctness against manually. Since the test environment doesn't
-        always have access to an influxDB server, a connection is mocked and profiles are instead
+        always have access to a database server, a connection is mocked and profiles are instead
         loaded from the file "datatable_mock.csv" in the models/unit_cases/case_3a/input folder.
-
-        DataTableProfiles are used for heating demand and maximum heat source profiles.
 
         Checks:
             - that the timezone setting from the "datatable_mock.csv" is correct
@@ -571,10 +565,13 @@ class TestProfileLoading(unittest.TestCase):
         """
         This test loads a problem using an ESDL file which has a ProfileReference
         specified, and checks if the profile_parser correctly loads those profiles
-        and checks for their correctness against manually.
+        and checks for their correctness against manually. Note that, ProfileReferences
+        are referring to a TimeSeriesProfile defined in ESDL.
 
-        ProfileReferences are used for heating demand and maximum heat source profiles.
-        In this test, ProfileReferences are referring to a TimeSeriesProfile defined in ESDL.
+        Checks:
+            - that the timezone setting is correct
+            - that loading of the demand profiles of the heating demands and
+              maximum heat source profiles of heat carrier work correct.
         """
         import models.unit_cases.case_3a.src.run_3a as run_3a
         from models.unit_cases.case_3a.src.run_3a import HeatProblemESDLProdProfile
@@ -664,4 +661,4 @@ if __name__ == "__main__":
     a.test_loading_from_xml()
     a.test_loading_from_csv_with_influx_profiles_given()
     c.test_profile_updating()
-    a.test_loading_profile_from_esdl()
+    a.test_loading_from_influxdb_profile()

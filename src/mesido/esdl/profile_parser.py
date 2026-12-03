@@ -411,6 +411,8 @@ class ESDLProfileReader(BaseProfileReader):
                         f" is not possible for this asset type {type(asset)}",
                     )
             elif isinstance(container, esdl.Profiles):
+                # esdl.Profiles can contain profiles referenced through ProfileReference
+                # for assets and/or commodities
                 continue
             else:
                 raise RuntimeError(
@@ -559,40 +561,29 @@ class ESDLProfileReader(BaseProfileReader):
         -------
         None
         """
+        start_date = None
+        end_date = None
         if isinstance(profile, esdl.TimeSeriesProfile):
-            if profile_time_series.index[0] != profile.startDateTime:
-                raise RuntimeError(
-                    f"The user input profile start datetime: {profile.startDateTime} does not match"
-                    f" the start date in timeseries: {profile_time_series.index[0]} for profile "
-                    f"with name {profile.name}"
-                )
-        if isinstance(profile, esdl.InfluxDBProfile):
-            if profile_time_series.index[0] != profile.startDate:
-                raise RuntimeError(
-                    f"The user input profile start datetime: {profile.startDate} does not match the"
-                    f" start date in the database: {profile_time_series.index[0]} for profile with"
-                    f" field {profile.field}"
-                )
-            if profile_time_series.index[-1] != profile.endDate:
-                raise RuntimeError(
-                    f"The user input profile end datetime: {profile.endDate} does not match the end"
-                    f" datetime in the database: {profile_time_series.index[-1]} for profile with"
-                    f" field {profile.field}"
-                )
+            start_date = profile.startDateTime
+        if isinstance(profile, esdl.InfluxDBProfile) or isinstance(profile, esdl.DataTableProfile):
+            start_date = profile.startDate
+            end_date = profile.endDate
+        if isinstance(profile, esdl.DateTimeProfile):
+            start_date = profile.element.items[0].from_
+            end_date = profile.element.items[-1].from_
 
-        if isinstance(profile, esdl.DataTableProfile):
-            if profile_time_series.index[0] != profile.startDate:
-                raise RuntimeError(
-                    f"The user input profile start datetime: {profile.startDate} does not match the"
-                    f"start date in the data table: {profile_time_series.index[0]} for profile with"
-                    f"id '{profile.id}'"
-                )
-            if profile_time_series.index[-1] != profile.endDate:
-                raise RuntimeError(
-                    f"The user input profile end datetime: {profile.endDate} does not match the end"
-                    f"date in the data table: {profile_time_series.index[-1]} for profile with "
-                    f"id '{profile.id}'"
-                )
+        if profile_time_series.index[0] != start_date and start_date is not None:
+            raise RuntimeError(
+                f"The user input profile start datetime: {start_date} does not match the"
+                f" start date in the database: {profile_time_series.index[0]} for profile with"
+                f" field {profile.field}"
+            )
+        if profile_time_series.index[-1] != end_date and end_date is not None:
+            raise RuntimeError(
+                f"The user input profile end datetime: {end_date} does not match the end"
+                f" datetime in the database: {profile_time_series.index[-1]} for profile with"
+                f" field {profile.field}"
+            )
 
         # Error check: ensure that the profile data has a time resolution of 3600s (1hour) as
         # expected
