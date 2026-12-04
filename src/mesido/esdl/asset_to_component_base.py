@@ -401,8 +401,8 @@ class _AssetToComponentBase:
         In this init we initialize some dicts and we load the edr pipes.
 
         Args:
-            **kwargs: Additional keyword arguments, including 'error_type_check'
-                     for controlling cost validation behavior.
+            ``**kwargs``: Additional keyword arguments, including 'error_type_check'
+                    for controlling cost validation behavior.
         """
         self._port_to_q_nominal = {}
         self._port_to_q_max = {}
