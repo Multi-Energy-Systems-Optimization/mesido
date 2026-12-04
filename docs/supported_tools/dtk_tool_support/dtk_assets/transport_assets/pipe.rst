@@ -22,8 +22,7 @@ front end and their interpretation and use by the optimizer.
      - Asset unique name
      - \-
      - Required
-     - The supply pipe has to be drawn by the user, while the return pipe is
-       created via the pipe duplicator.
+     - \-
    * - Basic attributes
      - State
      - States if the asset is ENABLED or OPTIONAL
@@ -41,15 +40,15 @@ front end and their interpretation and use by the optimizer.
      - Operational lifetime of the asset (default=30, min=1, max 50)
      - Years
      - Optional
-     - NA
+     - \-
    * - Basic attributes
      - Diameter
      - Nominal pipe diameter (DN)
      - mm
      - Required
-     - The specified DN size is used to lookup S1-Steel pipe properties (inner
-       diameter and insulation specifications) in the pipe specifications
-       listed in the Logstor EDR assets.
+     - The specified DN size is used to look up S1-Steel pipe properties (inner
+       diameter and insulation specifications). These specifications are
+       described in the `ESDL Energy Data Repository (EDR) <https://edr.hesi.energy/cat/Assets/%2Fedr%2FPublic%2FAssets%2FLogstor>`_.
 
        If the pipe state=ENABLED, then the user specified pipe diameter is used.
 
@@ -60,7 +59,7 @@ front end and their interpretation and use by the optimizer.
      - Pipe length
      - m
      - Required
-     - If the pipe length is shorter than 25 m then the length is set to 25 m.
+     - \-
    * - Ports
      - Inport and OutPort (1 of each)
      - The in port and the out port for the asset should be connected to 1
@@ -75,14 +74,12 @@ front end and their interpretation and use by the optimizer.
      - CAPEX: Once-off cost linked to the length of the pipe
      - EUR/m
      - Optional
-     - If no investment cost is specified then no pipe cost will be
-       reflected in the TCO value/breakdown. 
-       
-       If the pipe state=ENABLED, then the user specified cost for the pipe is
-       used.
+     - If state=ENABLED, the user-specified cost is used. If no
+       investment cost is specified, the pipe cost is excluded from the TCO.
 
-       If the pipe state=OPTIONAL, the optimizer uses the corresponding S1-Steel cost from the
-       Logstor EDR assets for each pipe diameter it considers.
+       If state=OPTIONAL, the optimizer ignores any user-specified cost and uses the
+       corresponding S1-Steel cost from the `ESDL Energy Data Repository (EDR) <https://edr.hesi.energy/cat/Assets/%2Fedr%2FPublic%2FAssets%2FLogstor>`_
+       for each candidate diameter.
 
 
 Pipes from EDR Assets
@@ -109,7 +106,17 @@ No asset-specific constraints are currently defined for a pipe.
 
 Assumptions
 ^^^^^^^^^^^
+* The supply pipe must be drawn by the user. Creating the return pipe with the pipe duplicator
+  automatically establishes the relation between the two pipes; otherwise, configure the relation
+  manually.
+* If a pipe pair set as related to the each other, pipe sizing is performed over only one of the
+  pipe assets, and the other pipe is sized identically.
 * Pipe length is lower-bounded at 25 m; shorter input lengths are treated as 25 m.
-* The pipe heat loss calculation accounts for both the heat transfer from the pipe to the ground and the heat transfer between the supply and return pipes. The latter is taken into account when the return pipes are created with the pipe duplicator, since in that case they are assumed to be laid next to each other and considered as a related pipe pair.
-* If a pipe pair set as related to the each other, pipe sizing is performed over only one of the pipe assets, and the other pipe is sized identically.
-* The heat physics described for the pipe in :ref:`heat_physics_pipe` section applies to the pipe asset.
+* Pipe heat losses include heat transfer from the pipe to the ground and between the supply and
+  return pipes. Heat transfer between the pipes is modeled when the return pipe is created with the
+  pipe duplicator, which marks them as a related pair assumed to be laid next to each other. 
+* If the supply and return pipe are not related to each other then each pipe is considered
+  independently for sizing and heat loss calculations and both pipes would require cost to be
+  specified separately. Note that this does will result in an increase in the computational time
+  and this setup should only be considered/used when required for a specific use case.
+* The pipe asset follows the heat physics described in the :ref:`heat_physics_pipe` section.
