@@ -1,11 +1,13 @@
-# [Unreleased-main] - 2026-11-13
+# [Unreleased-main] - 2026-12-04
 
 ## Added
 - A hydraulic power variable is created for heat and cold demands, used when head loss calculations are included.
 - Supported tools section is added to the documentation
+- The energy_system_option 'include_flow_direction_variables' is added to reduce the number of binary flow variables. The binary flow variables are still created if heat losses or headlosses are calculated.
 
 ## Changed
-- xxx
+- The energy_system_option 'include_flow_direction_variables' is set to False for stage 1 of the grow_workflow, to reduce the number of binary flow variables.
+- The multi commodity simulator is updated to allow for two methods, optimising by merit order and by minimising the total marginal costs.
 
 ## Fixed
 - xxx
