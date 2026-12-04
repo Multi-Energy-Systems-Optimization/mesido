@@ -1,10 +1,12 @@
 # [Unreleased-main] - 2026-11-06
 
 ## Added
-- xxx
+- A hydraulic power variable is created for heat and cold demands, used when head loss calculations are included.
+- The energy_system_option 'include_flow_direction_variables' is added to reduce the number of binary flow variables. The binary flow variables are still created if heat losses or headlosses are calculated.
 
 ## Changed
-- xxx
+- The energy_system_option 'include_flow_direction_variables' is set to False for stage 1 of the grow_workflow, to reduce the number of binary flow variables.
+- The multi commodity simulator is updated to allow for two methods, optimising by merit order and by minimising the total marginal costs.
 
 ## Fixed
 - xxx
@@ -19,6 +21,7 @@
 - Parsing and basic model of Combined Heat Power (CHP) has been added, which is based on existing heat producer, electricity producer and gas consumption classes.
 - Parsing of a building asset and creating building parameters. Only Heating and Cooling Demand assets currently supported in a building asset. 
 - A new temperature_profile variable for carrier is added and used (instead of using price_profile variable).
+- Cold demand caters supply temperature profile.
 
 ## Changed
 - Upgrade to rtc-tools 2.7.3, casadi 3.7.2 and rtctools-highs 0.1.4, replacing rtc-tools-gil-comp/casadi-gil-comp; Python 3.12 is now also supported.
