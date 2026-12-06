@@ -61,22 +61,28 @@ class BaseESDLParser:
                     type="gas",
                 )
             elif isinstance(x, esdl.esdl.CompoundCarrier):
-                temperatures_options = [
-                    (
-                        carrier.supplyTemperature
-                        if carrier.supplyTemperature
-                        else carrier.returnTemperature
+                if isinstance(x.carrier.items[0], esdl.HeatCommodity):
+                    temperatures_options = [
+                        (
+                            carrier.supplyTemperature
+                            if carrier.supplyTemperature
+                            else carrier.returnTemperature
+                        )
+                        for carrier in x.carrier.items
+                    ]
+                    self._global_properties["carriers"][x.id] = dict(
+                        name=x.name,
+                        id=x.id,
+                        carriers=x.carrier,
+                        temperature=max(temperatures_options),
+                        temperature_options=temperatures_options,
                     )
-                    for carrier in x.carrier.items
-                ]
-                self._global_properties["carriers"][x.id] = dict(
-                    name=x.name,
-                    id=x.id,
-                    carriers=x.carrier,
-                    temperature=max(temperatures_options),
-                    temperature_options=temperatures_options,
-                    type="milp",
-                )
+                else:
+                    raise TypeError(
+                        f"Carrier '{x.name}' has a {esdl.CompoundCarrier} containing a commodity "
+                        f"other than {esdl.HeatCommodity}. Currently, {esdl.CompoundCarrier} is "
+                        f"supported only when it contains {esdl.HeatCommodity}."
+                    )
 
         # Component ids are unique, but we require component names to be unique as well.
         component_names = set()

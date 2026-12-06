@@ -136,7 +136,7 @@ class HeatProblemTvar(HeatProblem):
         return self.esdl_carriers  # geeft terug de carriers met multiple temperature options
 
     def temperature_regimes(self, carrier):
-        temperatures = []
+        temperatures = super().temperature_regimes(carrier)
         if carrier == "72126c73-87e9-4bf6-99cf-d02a6c07010c":
             # supply
             temperatures = [85.0, 90.0]

@@ -159,7 +159,7 @@ class HeatProblemTvarSecondary(HeatProblemTvarGeneral):
         return super().times(variable)[:5]
 
     def temperature_regimes(self, carrier):
-        temperatures = []
+        temperatures = super().temperature_regimes(carrier)
         if carrier == "72126c73-87e9-4bf6-99cf-d02a6c07010c":
             # supply
             temperatures = [70.0, 90.0]

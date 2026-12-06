@@ -1032,6 +1032,20 @@ class _AssetToComponentBase:
                             f" '{asset.name}'"
                         )
 
+    @staticmethod
+    def _get_carrier_at_port(port) -> Any:
+        """Return a port's carrier, unwrapping supported compound carrier."""
+        carrier = port.carrier
+        if isinstance(carrier, esdl.CompoundCarrier):
+            carrier = carrier.carrier[0]
+            if not isinstance(carrier, esdl.HeatCommodity):
+                raise TypeError(
+                    f"Port '{port.name}' has a {esdl.CompoundCarrier} containing a commodity "
+                    f"other than {esdl.HeatCommodity}. Currently, {esdl.CompoundCarrier} is "
+                    f"supported only when it contains {esdl.HeatCommodity}."
+                )
+        return carrier
+
     def _get_connected_q_nominal(self, asset: Asset) -> Union[float, Dict]:
         """
         This function returns the nominal volumetric flow in m3/s for an asset by checking the dict
@@ -1048,8 +1062,6 @@ class _AssetToComponentBase:
         Either the connected nominal flow [m3/s] if it is only connected to one hydraulic system,
         otherwise a dict with the flow nominals of both the primary and secondary side.
         """
-
-        heat_carriers = (esdl.HeatCommodity, esdl.CompoundCarrier)
 
         if (
             asset.in_ports is not None
@@ -1084,14 +1096,15 @@ class _AssetToComponentBase:
             and len(asset.out_ports) == 1
         ):
             for port in [*asset.in_ports, *asset.out_ports]:
-                if isinstance(port.carrier, esdl.GasCommodity) or isinstance(
-                    port.carrier, heat_carriers
+                carrier = self._get_carrier_at_port(port)
+                if isinstance(carrier, esdl.GasCommodity) or isinstance(
+                    carrier, esdl.HeatCommodity
                 ):
                     convert_density_units = 1.0
                     energy_reference_j_kg = 1.0
-                    if not isinstance(port.carrier, heat_carriers):
+                    if not isinstance(carrier, esdl.HeatCommodity):
                         convert_density_units = 1.0e3  # convert g/m3 to kg/m3 if needed
-                        energy_reference_j_kg = get_energy_content(asset.name, port.carrier)
+                        energy_reference_j_kg = get_energy_content(asset.name, carrier)
                     else:
                         # heat_value / rho * minimum_dT => [J/m3K] / [kg/m3] * 1.0 [K] => [J/kg]
                         energy_reference_j_kg = HEAT_STORAGE_M3_WATER_PER_DEGREE_CELSIUS / 988.0
@@ -1103,7 +1116,7 @@ class _AssetToComponentBase:
                         else max([asset.attributes.get(key, -1) for key in self.__power_keys])
                         / (
                             # note rho -> gas/hydrogen g/m3, heat kg/m3
-                            get_density(asset.name, port.carrier)
+                            get_density(asset.name, carrier)
                             * energy_reference_j_kg
                             / convert_density_units
                         )
@@ -1113,14 +1126,15 @@ class _AssetToComponentBase:
                         return q_nominal
         elif asset.in_ports is not None and asset.out_ports is None and len(asset.in_ports) == 1:
             for port in asset.in_ports:
-                if isinstance(port.carrier, esdl.GasCommodity) or isinstance(
-                    port.carrier, heat_carriers
+                carrier = self._get_carrier_at_port(port)
+                if isinstance(carrier, esdl.GasCommodity) or isinstance(
+                    carrier, esdl.HeatCommodity
                 ):
                     convert_density_units = 1.0
                     energy_reference_j_kg = 1.0
-                    if not isinstance(port.carrier, heat_carriers):
+                    if not isinstance(carrier, esdl.HeatCommodity):
                         convert_density_units = 1.0e3  # convert g/m3 to kg/m3 if needed
-                        energy_reference_j_kg = get_energy_content(asset.name, port.carrier)
+                        energy_reference_j_kg = get_energy_content(asset.name, carrier)
                     else:
                         # heat_value / rho * minimum_dT => [J/m3K] / [kg/m3] * 1.0 [K] => [J/kg]
                         energy_reference_j_kg = HEAT_STORAGE_M3_WATER_PER_DEGREE_CELSIUS / 988.0
@@ -1132,7 +1146,7 @@ class _AssetToComponentBase:
                         else max([asset.attributes.get(key, -1) for key in self.__power_keys])
                         / (
                             # note rho -> gas/hydrogen g/m3, heat kg/m3
-                            get_density(asset.name, port.carrier)
+                            get_density(asset.name, carrier)
                             * energy_reference_j_kg
                             / convert_density_units
                         )
@@ -1142,14 +1156,15 @@ class _AssetToComponentBase:
                         return q_nominal
         elif asset.out_ports is not None and asset.in_ports is None and len(asset.out_ports) == 1:
             for port in asset.out_ports:
-                if isinstance(port.carrier, esdl.GasCommodity) or isinstance(
-                    port.carrier, heat_carriers
+                carrier = self._get_carrier_at_port(port)
+                if isinstance(carrier, esdl.GasCommodity) or isinstance(
+                    carrier, esdl.HeatCommodity
                 ):
                     convert_density_units = 1.0
                     energy_reference_j_kg = 1.0
-                    if not isinstance(port.carrier, heat_carriers):
+                    if not isinstance(carrier, esdl.HeatCommodity):
                         convert_density_units = 1.0e3  # convert g/m3 to kg/m3 if needed
-                        energy_reference_j_kg = get_energy_content(asset.name, port.carrier)
+                        energy_reference_j_kg = get_energy_content(asset.name, carrier)
                     else:
                         # heat_value / rho * minimum_dT => [J/m3K] / [kg/m3] * 1.0 [K] => [J/kg]
                         energy_reference_j_kg = HEAT_STORAGE_M3_WATER_PER_DEGREE_CELSIUS / 988.0
@@ -1161,7 +1176,7 @@ class _AssetToComponentBase:
                         else max([asset.attributes.get(key, -1) for key in self.__power_keys])
                         / (
                             # note rho -> gas/hydrogen g/m3, heat kg/m3
-                            get_density(asset.name, port.carrier)
+                            get_density(asset.name, carrier)
                             * energy_reference_j_kg
                             / convert_density_units
                         )
@@ -1175,18 +1190,19 @@ class _AssetToComponentBase:
             q_nominals = {}
             try:
                 for port in asset.in_ports:
+                    carrier = self._get_carrier_at_port(port)
                     connected_port = port.connectedTo[0]
-                    if isinstance(port.carrier, esdl.GasCommodity) or isinstance(
-                        port.carrier, heat_carriers
+                    if isinstance(carrier, esdl.GasCommodity) or isinstance(
+                        carrier, esdl.HeatCommodity
                     ):
                         nominal_string = "Q_nominal"
                         convert_density_units = 1.0
                         energy_reference_j_kg = 1.0
-                        if isinstance(port.carrier, esdl.GasCommodity):
+                        if isinstance(carrier, esdl.GasCommodity):
                             nominal_string += "_gas"
                             convert_density_units = 1.0e3  # convert g/m3 to kg/m3 if needed
-                            energy_reference_j_kg = get_energy_content(asset.name, port.carrier)
-                        elif isinstance(port.carrier, heat_carriers):
+                            energy_reference_j_kg = get_energy_content(asset.name, carrier)
+                        elif isinstance(carrier, esdl.HeatCommodity):
                             # heat_value / rho * minimum_dT => [J/m3K] / [kg/m3] * 1.0 [K] => [J/kg]
                             energy_reference_j_kg = HEAT_STORAGE_M3_WATER_PER_DEGREE_CELSIUS / 988.0
 
@@ -1199,7 +1215,7 @@ class _AssetToComponentBase:
                                 )
                                 / (
                                     # note rho -> gas/hydrogen g/m3, heat kg/m3
-                                    get_density(asset.name, port.carrier)
+                                    get_density(asset.name, carrier)
                                     * energy_reference_j_kg
                                     / convert_density_units
                                 )
@@ -1238,11 +1254,12 @@ class _AssetToComponentBase:
                 return q_nominals
         elif len(asset.in_ports) >= 2 and len(asset.out_ports) == 2:
             q_nominals = {}
-            for p in asset.in_ports:
-                if isinstance(p.carrier, heat_carriers):
+            for port in asset.in_ports:
+                carrier = self._get_carrier_at_port(port)
+                if isinstance(carrier, esdl.HeatCommodity):
                     out_port = None
                     for p2 in asset.out_ports:
-                        if p2.name.lower().replace("out", "in") == p.name.lower():
+                        if p2.name.lower().replace("out", "in") == port.name.lower():
                             out_port = p2
                     if not out_port:
                         logger.error(
@@ -1253,7 +1270,7 @@ class _AssetToComponentBase:
                         )
                         exit(1)
                     try:
-                        connected_port = p.connectedTo[0]
+                        connected_port = port.connectedTo[0]
                         q_nominal = self._port_to_q_nominal[connected_port]
                     except KeyError:
                         connected_port = out_port.connectedTo[0]
@@ -1263,14 +1280,14 @@ class _AssetToComponentBase:
                             else max([asset.attributes.get(key, -1) for key in self.__power_keys])
                             / (
                                 # note rho -> gas/hydrogen g/m3, heat kg/m3
-                                get_density(asset.name, p.carrier)
+                                get_density(asset.name, carrier)
                                 * (HEAT_STORAGE_M3_WATER_PER_DEGREE_CELSIUS / 988.0)
                             )
                         )
                     if q_nominal is not None:
-                        self._port_to_q_nominal[p] = q_nominal
+                        self._port_to_q_nominal[port] = q_nominal
                         self._port_to_q_nominal[out_port] = q_nominal
-                        if "sec" in p.name.lower():
+                        if "sec" in port.name.lower():
                             q_nominals["Secondary"] = {"Q_nominal": q_nominal}
                         else:
                             q_nominals["Primary"] = {"Q_nominal": q_nominal}
@@ -1417,8 +1434,7 @@ class _AssetToComponentBase:
 
         return modifiers
 
-    @staticmethod
-    def _get_supply_return_temperatures(asset: Asset) -> Tuple[float, float]:
+    def _get_supply_return_temperatures(self, asset: Asset) -> Tuple[float, float]:
         """
         This function returns the supply and return temperature for an asset that is connected to
         one hydraulic system.
@@ -1431,12 +1447,15 @@ class _AssetToComponentBase:
         -------
         Tuple with the supply and return temperature.
         """
-
-        heat_carriers = (esdl.HeatCommodity, esdl.CompoundCarrier)
-
-        heat_in_ports = [port for port in asset.in_ports if isinstance(port.carrier, heat_carriers)]
+        heat_in_ports = [
+            port
+            for port in asset.in_ports
+            if isinstance(self._get_carrier_at_port(port), esdl.HeatCommodity)
+        ]
         heat_out_ports = [
-            port for port in asset.out_ports if isinstance(port.carrier, heat_carriers)
+            port
+            for port in asset.out_ports
+            if isinstance(self._get_carrier_at_port(port), esdl.HeatCommodity)
         ]
         assert len(heat_in_ports) == 1 and len(heat_out_ports) == 1
 
@@ -1494,10 +1513,15 @@ class _AssetToComponentBase:
         -------
         dict with all the temperatures.
         """
-        heat_carriers = (esdl.HeatCommodity, esdl.CompoundCarrier)
-        heat_in_ports = [port for port in asset.in_ports if isinstance(port.carrier, heat_carriers)]
+        heat_in_ports = [
+            port
+            for port in asset.in_ports
+            if isinstance(self._get_carrier_at_port(port), esdl.HeatCommodity)
+        ]
         heat_out_ports = [
-            port for port in asset.out_ports if isinstance(port.carrier, heat_carriers)
+            port
+            for port in asset.out_ports
+            if isinstance(self._get_carrier_at_port(port), esdl.HeatCommodity)
         ]
 
         if len(heat_in_ports) == 1 and len(heat_out_ports) == 1:
@@ -1506,21 +1530,21 @@ class _AssetToComponentBase:
         elif len(heat_in_ports) == 2 and len(heat_out_ports) == 2:
             prim_return_temperature = None
             sec_return_temperature = None
-            for p in asset.in_ports:
-                if isinstance(p.carrier, heat_carriers):
-                    carrier = asset.global_properties["carriers"][p.carrier.id]
+            for port in asset.in_ports:
+                if isinstance(self._get_carrier_at_port(port), esdl.HeatCommodity):
+                    carrier = asset.global_properties["carriers"][port.carrier.id]
                     carrier_id = carrier["id"]
-                    if self.secondary_port_name_convention in p.name.lower():
+                    if self.secondary_port_name_convention in port.name.lower():
                         sec_return_temperature_id = carrier_id
                         sec_return_temperature = carrier["temperature"]
                     else:
                         prim_supply_temperature = carrier["temperature"]
                         prim_supply_temperature_id = carrier_id
-            for p in asset.out_ports:
-                if isinstance(p.carrier, heat_carriers):
-                    carrier = asset.global_properties["carriers"][p.carrier.id]
+            for port in asset.out_ports:
+                if isinstance(self._get_carrier_at_port(port), esdl.HeatCommodity):
+                    carrier = asset.global_properties["carriers"][port.carrier.id]
                     carrier_id = carrier["id"]
-                    if self.primary_port_name_convention in p.name.lower():
+                    if self.primary_port_name_convention in port.name.lower():
                         prim_return_temperature_id = carrier_id
                         prim_return_temperature = carrier["temperature"]
                     else:

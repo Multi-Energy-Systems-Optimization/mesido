@@ -20,7 +20,7 @@
         </port>
         <port xsi:type="esdl:OutPort" name="Out" id="560eb546-6e19-4fb7-9dce-741ed12310a6" carrier="300acabd-3dab-4c86-9453-74ec2c6e8a74" connectedTo="27daf107-0ce8-4870-bb8c-45421a62ed83"/>
       </asset>
-      <asset xsi:type="esdl:ResidualHeatSource" id="8172d5d3-61a4-4d0b-a26f-5e61c2a22c64" minTemperature="65.0" maxTemperature="85.0" power="2000000.0" name="GenericProducer_8172">
+      <asset xsi:type="esdl:ResidualHeatSource" id="8172d5d3-61a4-4d0b-a26f-5e61c2a22c64" minTemperature="65.0" maxTemperature="86.0" power="2000000.0" name="GenericProducer_8172">
         <geometry xsi:type="esdl:Point" CRS="WGS84" lat="51.98561687700459" lon="4.379387497901917"/>
         <port xsi:type="esdl:OutPort" name="Out" id="974230fb-e753-4fc1-a762-82de7d960e62" carrier="874321da-fdbf-4776-a8d3-2c6db01d3981" connectedTo="3c182b9c-006d-4ac1-b817-dc884e36c0b0"/>
         <port xsi:type="esdl:InPort" name="In" id="4b5d5d6c-82ef-441b-9e0b-478cf3c8031c" carrier="300acabd-3dab-4c86-9453-74ec2c6e8a74" connectedTo="237e32d1-2434-4b23-988b-a0b288f858bb"/>
@@ -159,10 +159,10 @@
       <quantityAndUnit xsi:type="esdl:QuantityAndUnitType" id="e9405fc8-5e57-4df5-8584-4babee7cdf1b" description="Power in MW" physicalQuantity="POWER" unit="WATT" multiplier="MEGA"/>
     </quantityAndUnits>
     <carriers xsi:type="esdl:Carriers" id="823f0f5a-89a9-498e-a6b7-482a08ad95b2">
-      <carrier xsi:type="esdl:HeatCommodity" id="6e42d33b-627a-48fc-b311-1e083c2d4fb6" name="Heat 80" supplyTemperature="80.0" compoundCarrier="874321da-fdbf-4776-a8d3-2c6db01d3981"/>
-      <carrier xsi:type="esdl:HeatCommodity" id="ea99a0d4-9136-48d3-a37d-e552aebffdce" name="Heat 85" supplyTemperature="85.0" compoundCarrier="874321da-fdbf-4776-a8d3-2c6db01d3981"/>
-      <carrier xsi:type="esdl:HeatCommodity" id="089ea78e-8bee-44e8-93b3-8f81e6795d3b" name="Heat_ret 60" returnTemperature="60.0" compoundCarrier="300acabd-3dab-4c86-9453-74ec2c6e8a74"/>
-      <carrier xsi:type="esdl:HeatCommodity" id="9fbb5ea2-1801-40bd-b1a5-42cc43360035" name="Heat_ret 65" returnTemperature="65.0" compoundCarrier="300acabd-3dab-4c86-9453-74ec2c6e8a74"/>
+      <carrier xsi:type="esdl:HeatCommodity" id="6e42d33b-627a-48fc-b311-1e083c2d4fb6" name="Heat 81" supplyTemperature="81.0" compoundCarrier="874321da-fdbf-4776-a8d3-2c6db01d3981"/>
+      <carrier xsi:type="esdl:HeatCommodity" id="ea99a0d4-9136-48d3-a37d-e552aebffdce" name="Heat 86" supplyTemperature="86.0" compoundCarrier="874321da-fdbf-4776-a8d3-2c6db01d3981"/>
+      <carrier xsi:type="esdl:HeatCommodity" id="089ea78e-8bee-44e8-93b3-8f81e6795d3b" name="Heat_ret 61" returnTemperature="61.0" compoundCarrier="300acabd-3dab-4c86-9453-74ec2c6e8a74"/>
+      <carrier xsi:type="esdl:HeatCommodity" id="9fbb5ea2-1801-40bd-b1a5-42cc43360035" name="Heat_ret 66" returnTemperature="66.0" compoundCarrier="300acabd-3dab-4c86-9453-74ec2c6e8a74"/>
       <carrier xsi:type="esdl:CompoundCarrier" id="874321da-fdbf-4776-a8d3-2c6db01d3981" name="CompoundCarrier Heat" carrier="6e42d33b-627a-48fc-b311-1e083c2d4fb6 ea99a0d4-9136-48d3-a37d-e552aebffdce"/>
       <carrier xsi:type="esdl:CompoundCarrier" id="300acabd-3dab-4c86-9453-74ec2c6e8a74" name="CompoundCarrier Heat_ret" carrier="089ea78e-8bee-44e8-93b3-8f81e6795d3b 9fbb5ea2-1801-40bd-b1a5-42cc43360035"/>
     </carriers>

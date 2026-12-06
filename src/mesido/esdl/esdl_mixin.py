@@ -933,6 +933,9 @@ class ESDLMixin(
         esdl_version = self.__energy_system_handler.energy_system.esdlVersion
         if esdl_version is not None and esdl_version >= "v2110":
             for asset in self._esdl_assets.values():
+                carrier = asset.attributes["port"][0].carrier
+                if isinstance(carrier, esdl.esdl.CompoundCarrier):
+                    carrier = carrier.carrier[0]
                 if asset.asset_type == "Pipe":
                     related = False
                     related_asset = asset.attributes.get("related", False)
@@ -941,10 +944,10 @@ class ESDLMixin(
                             len(related_asset) == 1
                         ), "Pipes can only have related supply/return pipe"
                         related = True
-                        if asset.attributes["port"][0].carrier.supplyTemperature:  # hot_pipe
+                        if carrier.supplyTemperature:  # hot_pipe
                             if asset.id not in self.__hot_cold_pipe_relations.keys():
                                 self.__hot_cold_pipe_relations[asset.id] = related_asset[0].id
-                        elif asset.attributes["port"][0].carrier.returnTemperature:  # cold_pipe
+                        elif carrier.returnTemperature:  # cold_pipe
                             if related_asset[0].id not in self.__hot_cold_pipe_relations.keys():
                                 self.__hot_cold_pipe_relations[related_asset[0].id] = asset.id
                     if not related and asset.id not in self.__unrelated_pipes:
