@@ -62,14 +62,27 @@ class BaseESDLParser:
                 )
             elif isinstance(x, esdl.esdl.CompoundCarrier):
                 if isinstance(x.carrier.items[0], esdl.HeatCommodity):
-                    temperatures_options = [
-                        (
-                            carrier.supplyTemperature
-                            if carrier.supplyTemperature
-                            else carrier.returnTemperature
+                    source_types = []
+                    temperatures_options = []
+                    for carrier in x.carrier.items:
+                        supply_temperature = carrier.supplyTemperature
+                        return_temperature = carrier.returnTemperature
+
+                        if supply_temperature > 0.0:
+                            source_types.append("supply")
+                            temperatures_options.append(supply_temperature)
+                        else:
+                            source_types.append("return")
+                            temperatures_options.append(return_temperature)
+
+                    if len(set(source_types)) != 1:
+                        raise ValueError(
+                            f"Carrier '{x.name}' is a {esdl.CompoundCarrier} and includes both "
+                            f"warm and cold temperature options across carrier options. Use only "
+                            f"warm or only cold {esdl.HeatCommodity} as carrier options in carrier"
+                            f"'{x.name}'."
                         )
-                        for carrier in x.carrier.items
-                    ]
+
                     self._global_properties["carriers"][x.id] = dict(
                         name=x.name,
                         id=x.id,
@@ -79,7 +92,7 @@ class BaseESDLParser:
                     )
                 else:
                     raise TypeError(
-                        f"Carrier '{x.name}' has a {esdl.CompoundCarrier} containing a commodity "
+                        f"Carrier '{x.name}' is a {esdl.CompoundCarrier} containing a commodity "
                         f"other than {esdl.HeatCommodity}. Currently, {esdl.CompoundCarrier} is "
                         f"supported only when it contains {esdl.HeatCommodity}."
                     )

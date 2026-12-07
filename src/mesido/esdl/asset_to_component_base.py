@@ -1034,11 +1034,20 @@ class _AssetToComponentBase:
 
     @staticmethod
     def _get_carrier_at_port(port) -> Any:
-        """Return a port's carrier, unwrapping supported compound carrier."""
+        """
+        Return the carrier for a port. If it is a CompoundCarrier, return the
+        HeatCommodity with the highest temperature.
+        """
         carrier = port.carrier
         if isinstance(carrier, esdl.CompoundCarrier):
-            carrier = carrier.carrier[0]
-            if not isinstance(carrier, esdl.HeatCommodity):
+            if isinstance(carrier.carrier[0], esdl.HeatCommodity):
+                carrier = max(
+                    carrier.carrier,
+                    key=lambda c: (
+                        c.supplyTemperature if c.supplyTemperature else c.returnTemperature
+                    ),
+                )
+            else:
                 raise TypeError(
                     f"Port '{port.name}' has a {esdl.CompoundCarrier} containing a commodity "
                     f"other than {esdl.HeatCommodity}. Currently, {esdl.CompoundCarrier} is "
