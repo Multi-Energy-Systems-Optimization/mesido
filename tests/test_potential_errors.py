@@ -158,8 +158,9 @@ class TestPotentialErrors(unittest.TestCase):
         )
         np.testing.assert_equal(
             cm.exception.message_per_asset_id["95802cf8-61d6-4773-bb99-e275c3bf26cc"],
-            "Asset named Joint_9580: The assigment of profile field demand3_MW is not possible for"
-            " this asset type <class 'esdl.esdl.Joint'>",
+            "Asset named Joint_9580: The assignment of profile with id "
+            "00f2273a-6e8f-4d92-b61b-8b938367480c is not possible for this asset "
+            "type <class 'esdl.esdl.Joint'>",
         )
         np.testing.assert_equal(len(cm.exception.message_per_asset_id), 1.0)
 
