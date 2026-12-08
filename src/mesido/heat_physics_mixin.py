@@ -65,7 +65,7 @@ class HeatPhysicsMixin(
 
         When ``HeadLossOption.LINEARIZED_N_LINES_WEAK_INEQUALITY`` is used, the
         ``maximum_velocity`` needs to be set. The Darcy-Weisbach head loss
-        relationship from :math:`v = 0` until :math:`v = \text{maximum_velocity}`
+        relationship from :math:`v = 0` until :math:`v =` ``maximum_velocity``
         will then be linearized using ``n_linearization`` lines.
 
         When ``HeadLossOption.LINEARIZED_ONE_LINE_EQUALITY`` is used, the wall roughness at
@@ -3550,7 +3550,7 @@ class HeatPhysicsMixin(
 
     def __storage_hydraulic_power_path_constraints(self, ensemble_member):
         """
-        This function adds hydraulic power and pump power contraints for a storage assets. If the
+        This function adds hydraulic power and pump power constraints for a storage asset. If the
         head loss option is not enabled then the hydraulic power and pump power are forced to
         0.0, but if the head loss option is enabled then:
 
@@ -3616,14 +3616,12 @@ class HeatPhysicsMixin(
 
     def __sink_hydraulic_power_path_constraints(self, ensemble_member):
         """
-        This function adds hydraulic power and pump power contraints for a storage assets. If the
+        This function adds hydraulic power and pump power constraints for a sink asset. If the
         head loss option is not enabled then the hydraulic power and pump power are forced to
         0.0, but if the head loss option is enabled then:
 
             - The delta hydraulic power is constrained to be equal to f(minimum pressure drop,
-              volumetric flow rate) when the storage is being charged.
-            - The pump power is constrained to be equal to the delta hydraulic power when the
-              storage is not being charged.
+              volumetric flow rate).
         """
         constraints = []
 

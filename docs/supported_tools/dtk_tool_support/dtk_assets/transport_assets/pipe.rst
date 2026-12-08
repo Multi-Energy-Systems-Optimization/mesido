@@ -117,6 +117,6 @@ Assumptions
   pipe duplicator, which marks them as a related pair assumed to be laid next to each other. 
 * If the supply and return pipe are not related to each other then each pipe is considered
   independently for sizing and heat loss calculations and both pipes would require cost to be
-  specified separately. Note that this does will result in an increase in the computational time
+  specified separately. Note that this will result in an increase in the computational time
   and this setup should only be considered/used when required for a specific use case.
 * The pipe asset follows the heat physics described in the :ref:`heat_physics_pipe` section.

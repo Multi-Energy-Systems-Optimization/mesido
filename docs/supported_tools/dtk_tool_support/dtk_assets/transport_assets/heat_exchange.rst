@@ -40,7 +40,7 @@ front end and their interpretation and use by the optimizer.
      - Operational lifetime of the asset (default=30, min=1, max 50)
      - Years
      - Optional
-     - NA
+     - \-
    * - Advanced attributes
      - Efficiency
      - The efficiency of the heat exchanger in terms of how much heat on the
