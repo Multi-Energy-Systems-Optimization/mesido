@@ -1,5 +1,5 @@
 from pathlib import Path
-from unittest import TestCase
+from unittest import TestCase, mock
 
 from mesido._heat_loss_u_values_pipe import pipe_heat_loss
 from mesido.esdl.esdl_parser import ESDLFileParser
@@ -316,6 +316,82 @@ class TestVaryingTemperature(TestCase):
                 ]
                 np.testing.assert_allclose(heat_loss_opt, heat_loss_calc, atol=1.0e-6)
 
+    def test_3a_temperature_variation_return_below_ground_temperature(self):
+        """
+        Same as test_3a_temperature_variation_return, but the ground temperature of the storage
+        return pipe is 35 degC. The 30 degC return option is then below the ground temperature (the
+        pipe gains heat) and the 40 degC option above it.
+
+        Checks:
+        - The optimisation succeeds and the 30 degC option is selected.
+        - The heat loss of the return pipe is negative (a heat gain) and equals the calculated one.
+        - Standard checks for demand matching, heat to discharge (including the storage HeatOut
+        bound with the ground temperature) and energy conservation.
+        - The storage discharges at least once.
+        """
+        import models.unit_cases.case_3a.src.run_3a as run_3a
+        from models.unit_cases.case_3a.src.run_3a import HeatProblemTvarret
+
+        base_folder = Path(run_3a.__file__).resolve().parent.parent
+        storage_return_pipe = "03bc68c6-cead-40bc-93e2-70838ea463e9"
+        original_parameters = HeatProblemTvarret.parameters
+
+        def parameters_with_ground_temperature(self, ensemble_member):
+            parameters = original_parameters(self, ensemble_member)
+            parameters[f"{storage_return_pipe}.T_ground"] = 35.0
+            return parameters
+
+        with mock.patch.object(
+            HeatProblemTvarret, "parameters", parameters_with_ground_temperature
+        ):
+            heat_problem = run_esdl_mesido_optimization(
+                HeatProblemTvarret,
+                base_folder=base_folder,
+                esdl_file_name="3a.esdl",
+                esdl_parser=ESDLFileParser,
+                profile_reader=ProfileReaderFromFile,
+                input_timeseries_file="timeseries_import.xml",
+            )
+            results = heat_problem.extract_results()
+            parameters = heat_problem.parameters(0)
+
+            test = TestCase()
+            test.assertTrue(
+                heat_problem.solver_stats["success"], msg="Optimisation did not succeed"
+            )
+
+            carrier_ret_id = "419b5016-12c9-475a-b46e-9e474b60aa8f_ret"
+            np.testing.assert_allclose(results[f"{carrier_ret_id}_30.0"], 1.0)
+            np.testing.assert_allclose(results[f"{carrier_ret_id}_40.0"], 0.0)
+
+            # The ground temperature is above the lowest and below the highest temperature option.
+            t_ground = parameters[f"{storage_return_pipe}.T_ground"]
+            temperature_options = heat_problem.temperature_regimes(carrier_ret_id)
+            np.testing.assert_array_less(min(temperature_options), t_ground)
+            np.testing.assert_array_less(t_ground, max(temperature_options))
+
+            heat_loss_calc = pipe_heat_loss(
+                heat_problem,
+                heat_problem.energy_system_options(),
+                parameters,
+                storage_return_pipe,
+                None,
+                30.0,
+            )
+            np.testing.assert_array_less(heat_loss_calc, 0.0)
+            np.testing.assert_allclose(
+                results[f"{storage_return_pipe}__hn_heat_loss"], heat_loss_calc, atol=1.0e-6
+            )
+
+            buffers = heat_problem.energy_system_components.get("heat_buffer", [])
+            np.testing.assert_array_less(
+                min(np.min(results[f"{b}.HeatIn.Q"]) for b in buffers), -1e-7
+            )
+
+            demand_matching_test(heat_problem, results)
+            energy_conservation_test(heat_problem, results)
+            heat_to_discharge_test(heat_problem, results)
+
     def test_hex_temperature_variation(self):
         """
         This test is to check whether the heat exchanger behaves as expected when optimized under
@@ -560,6 +636,7 @@ if __name__ == "__main__":
     a.test_1a_temperature_variation()
     a.test_3a_temperature_variation_supply()
     a.test_3a_temperature_variation_return()
+    a.test_3a_temperature_variation_return_below_ground_temperature()
     a.test_hex_temperature_variation()
     a.test_hex_temperature_variation_disablehex()
     a.test_hex_temperature_variation_secondary()
