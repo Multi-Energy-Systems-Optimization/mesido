@@ -403,11 +403,10 @@ class ESDLProfileReader(BaseProfileReader):
                             " please change it to a HeatingDemand",
                         )
                 except KeyError:
-                    profile_name = getattr(profile, "field", profile.name)
                     get_potential_errors().add_potential_issue(
                         MesidoAssetIssueType.ASSET_PROFILE_CAPABILITY,
                         asset.id,
-                        f"Asset named {asset.name}: The assigment of profile field {profile_name}"
+                        f"Asset named {asset.name}: The assignment of profile with id {profile.id}"
                         f" is not possible for this asset type {type(asset)}",
                     )
             elif isinstance(container, esdl.Profiles):
@@ -576,13 +575,13 @@ class ESDLProfileReader(BaseProfileReader):
             raise RuntimeError(
                 f"The user input profile start datetime: {start_date} does not match the"
                 f" start date in the database: {profile_time_series.index[0]} for profile with"
-                f" field {profile.field}"
+                f" id {profile.id}"
             )
         if profile_time_series.index[-1] != end_date and end_date is not None:
             raise RuntimeError(
                 f"The user input profile end datetime: {end_date} does not match the end"
                 f" datetime in the database: {profile_time_series.index[-1]} for profile with"
-                f" field {profile.field}"
+                f" id {profile.id}"
             )
 
         # Error check: ensure that the profile data has a time resolution of 3600s (1hour) as
