@@ -457,13 +457,15 @@ class HeatPhysicsMixin(
 
             else:
                 heat_loss = pipe_heat_loss(self, options, parameters, pipe)
-                if parameters[f"{pipe}.temperature"] > parameters[f"{pipe}.T_ground"]:
-                    lb = 0.0
-                else:
-                    lb = 2.0 * heat_loss
+                # The heat loss is negative (a heat gain) for temperatures below the ground.
+                heat_losses = [heat_loss] + [
+                    pipe_heat_loss(self, options, parameters, pipe, temp=temperature)
+                    for temperature in self.temperature_regimes(carrier_id)
+                ]
+                lb = 2.0 * min(heat_losses) if min(heat_losses) < 0.0 else 0.0
                 self._pipe_heat_loss_var_bounds[heat_loss_var_name] = (
                     lb,
-                    2.0 * abs(heat_loss),
+                    2.0 * max(abs(h) for h in heat_losses),
                 )
                 self._pipe_heat_loss_nominals[heat_loss_var_name] = max(
                     abs(heat_loss),
@@ -2397,7 +2399,7 @@ class HeatPhysicsMixin(
 
         for b, (
             (hot_pipe, _hot_pipe_orientation),
-            (_cold_pipe, _cold_pipe_orientation),
+            (cold_pipe, _cold_pipe_orientation),
         ) in {**self.energy_system_topology.buffers, **self.energy_system_topology.ates}.items():
             if hot_pipe not in self.energy_system_components.get("heat_pipe", []):
                 # We skip the constraints in case their is a logical link to the storage.
@@ -2534,15 +2536,25 @@ class HeatPhysicsMixin(
                         )
                     )
 
+            # A cold return pipe below the ground temperature gains heat, so while discharging the
+            # returning heat may exceed Q*rho*cp*T_return, up to the ground temperature.
+            t_ground = parameters[f"{cold_pipe}.T_ground"]
+            max_discharge = self.__get_abs_max_bounds(*bounds[f"{b}.HeatIn.Q"])
+
             if len(return_temperatures) == 0:
                 constraint_nominal = (heat_nominal * cp * rho * dt * q_nominal) ** 0.5
                 # Only when consuming/charging the heatout should match the q rho cp Tret
-                constraints.append(
-                    (
-                        (heat_out - discharge * cp * rho * parameters[f"{b}.T_return"])
-                        / constraint_nominal,
-                        0.0,
-                        np.inf,
+                constraints.extend(
+                    self.__storage_return_heat_constraints(
+                        heat_out,
+                        discharge,
+                        max_discharge,
+                        cp * rho,
+                        parameters[f"{b}.T_return"],
+                        t_ground,
+                        is_buffer_charging,
+                        big_m,
+                        constraint_nominal,
                     )
                 )
                 constraints.append(
@@ -2563,16 +2575,18 @@ class HeatPhysicsMixin(
                     constraint_nominal = (
                         heat_nominal * cp * rho * return_temperature * q_nominal
                     ) ** 0.5
-                    constraints.append(
-                        (
-                            (
-                                heat_out
-                                - discharge * cp * rho * return_temperature
-                                + (1.0 - ret_temperature_is_selected) * big_m
-                            )
-                            / constraint_nominal,
-                            0.0,
-                            np.inf,
+                    constraints.extend(
+                        self.__storage_return_heat_constraints(
+                            heat_out,
+                            discharge,
+                            max_discharge,
+                            cp * rho,
+                            return_temperature,
+                            t_ground,
+                            is_buffer_charging,
+                            big_m,
+                            constraint_nominal,
+                            ret_temperature_is_selected,
                         )
                     )
                     constraints.append(
@@ -2589,6 +2603,52 @@ class HeatPhysicsMixin(
                     )
 
         return constraints
+
+    @staticmethod
+    def __storage_return_heat_constraints(
+        heat_out,
+        discharge,
+        max_discharge,
+        cp_rho,
+        return_temperature,
+        t_ground,
+        is_buffer_charging,
+        big_m,
+        constraint_nominal,
+        ret_temperature_is_selected=1.0,
+    ):
+        """
+        Lower bound heat_out >= Q * rho * cp * T_return on the HeatOut port of a storage. While
+        discharging, a return pipe colder than the ground gains heat, so T_ground is used instead.
+        The big_m for the charging/discharging switch is based on the maximum discharge.
+        """
+        big_m_ret_temp_not_selected = (1.0 - ret_temperature_is_selected) * big_m
+        heat_return = (
+            heat_out - discharge * cp_rho * return_temperature + big_m_ret_temp_not_selected
+        )
+
+        # No heat gain in the pipe
+        if return_temperature >= t_ground:
+            return [(heat_return / constraint_nominal, 0.0, np.inf)]
+
+        # Heat gain in the pipe
+        # Both constraints are inactive by at most |Q| * rho * cp * (T_ground - T_return).
+        big_m_return = max_discharge * cp_rho * (t_ground - return_temperature)
+        heat_return_ground = heat_out - discharge * cp_rho * t_ground + big_m_ret_temp_not_selected
+        return [
+            # Charging only (Q and heat_out positive)
+            (
+                (heat_return + (1.0 - is_buffer_charging) * big_m_return) / constraint_nominal,
+                0.0,
+                np.inf,
+            ),
+            # Discharging only (Q and heat_out negative)
+            (
+                (heat_return_ground + is_buffer_charging * big_m_return) / constraint_nominal,
+                0.0,
+                np.inf,
+            ),
+        ]
 
     def __network_temperature_path_constraints(self, ensemble_member):
         """
@@ -3320,6 +3380,18 @@ class HeatPhysicsMixin(
                     )
             else:
                 heat_loss_sym = self.__state_vector_scaled(heat_loss_sym_name, ensemble_member)
+                # Another temperature can be selected, so the heat loss can move by twice the
+                # largest absolute heat loss (negative below the ground temperature).
+                regime_heat_losses = [
+                    pipe_heat_loss(
+                        self,
+                        self.energy_system_options(),
+                        self.parameters(ensemble_member),
+                        p,
+                        temp=temperature,
+                    )
+                    for temperature in temperatures
+                ]
                 for temperature in temperatures:
                     temperature_is_selected = self.state_vector(f"{carrier}_{temperature}")
                     if len(pipe_classes) == 0:
@@ -3330,7 +3402,7 @@ class HeatPhysicsMixin(
                             p,
                             temp=temperature,
                         )
-                        big_m = 2.0 * heat_loss
+                        big_m = 2.0 * max(abs(h) for h in regime_heat_losses)
                         constraints.extend(
                             self._symmetric_big_m_constraints(
                                 heat_loss_sym - heat_loss * np.ones((len(self.times()), 1)),
