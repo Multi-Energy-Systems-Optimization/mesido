@@ -58,7 +58,7 @@ setup(
         "influxdb >= 5.3.1",
         "pyecore >= 0.13.2",
         "pymoca >= 0.9.0",
-        "rtc-tools == 2.7.3",
+        "rtc-tools == 2.9.0a4",
         # setuptools version limitations currently:
         # < 81.0.0 needed for pandapipes (still to be removed)
         # < 82.0.0 needed for pkg_resources (used in rtctools)
@@ -67,13 +67,13 @@ setup(
         "pandas >= 1.3.1, < 2.0",
         # Keep this in sync with the casadi version bundled by rtctools-highs
         # below (see its release tag, format "highs-<HIGHS_VERSION>-casadi-<CASADI_VERSION>").
-        "casadi == 3.7.2",
-        "rtctools-highs == 0.1.4",
+        "casadi == 3.8.2",
+        "rtctools-highs == 0.2.0",
         "StrEnum == 0.4.15",
         "CoolProp==6.6.0",
     ],
     include_package_data=True,
-    python_requires=">=3.10,<3.13",  # pandas<2.0 does not provide wheels for 3.13+
+    python_requires=">=3.11,<3.13",  # pandas<2.0 does not provide wheels for 3.13+
     cmdclass=versioneer.get_cmdclass(),
     entry_points={"rtctools.libraries.modelica": ["library_folder = mesido:modelica"]},
 )
