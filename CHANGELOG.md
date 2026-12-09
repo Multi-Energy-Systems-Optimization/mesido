@@ -1,12 +1,14 @@
-# [Unreleased-main] - 2026-11-06
+# [Unreleased-main] - 2026-12-07
 
 ## Added
 - A hydraulic power variable is created for heat and cold demands, used when head loss calculations are included.
 - The energy_system_option 'include_flow_direction_variables' is added to reduce the number of binary flow variables. The binary flow variables are still created if heat losses or headlosses are calculated.
+- CompoundCarrier is parsed from esdl to define carrier temperature options.
 
 ## Changed
 - The energy_system_option 'include_flow_direction_variables' is set to False for stage 1 of the grow_workflow, to reduce the number of binary flow variables.
 - The multi commodity simulator is updated to allow for two methods, optimising by merit order and by minimising the total marginal costs.
+- Update pyESDL to v26.10.4
 
 ## Fixed
 - xxx

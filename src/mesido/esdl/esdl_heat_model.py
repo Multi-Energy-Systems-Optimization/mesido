@@ -941,14 +941,16 @@ class AssetToHeatComponent(_AssetToComponentBase):
 
         assert asset.asset_type == "Pipe"
 
-        if isinstance(asset.in_ports[0].carrier, esdl.esdl.GasCommodity):
+        carrier = self._get_carrier_at_port(asset.in_ports[0])
+
+        if isinstance(carrier, esdl.esdl.GasCommodity):
             return self.convert_gas_pipe(asset)
-        elif isinstance(asset.in_ports[0].carrier, esdl.esdl.HeatCommodity):
+        elif isinstance(carrier, esdl.esdl.HeatCommodity):
             return self.convert_heat_pipe(asset)
         else:
             logger.error(
                 f"{asset.name} is of type {asset.asset_type} but is connected with a commodity of "
-                f"type {str(type(asset.in_ports[0].carrier))}, while only the commodities Heat and "
+                f"type {str(type(carrier))}, while only the commodities Heat and "
                 f"Gas are allowed"
             )
 

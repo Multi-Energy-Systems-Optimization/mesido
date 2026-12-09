@@ -83,16 +83,22 @@ class _ESDLModelBase(_Model):
         # TODO: check but I think the skip_assets is no longer needed
         skip_asset_ids = {a.id for a in skip_assets}
 
+        def _is_heat_port(port) -> bool:
+            return isinstance(converter._get_carrier_at_port(port), esdl.HeatCommodity)
+
+        def _is_electricity_port(port) -> bool:
+            return isinstance(converter._get_carrier_at_port(port), esdl.ElectricityCommodity)
+
+        def _is_gas_port(port) -> bool:
+            return isinstance(converter._get_carrier_at_port(port), esdl.GasCommodity)
+
         node_assets = [
             a
             for a in assets.values()
             if (
                 (a.asset_type in {"Joint", "HConnection"})
                 and a.id not in skip_asset_ids
-                and (
-                    (isinstance(a.in_ports[0].carrier, esdl.HeatCommodity))
-                    or isinstance(a.out_ports[0].carrier, esdl.HeatCommodity)
-                )
+                and (_is_heat_port(a.in_ports[0]) or _is_heat_port(a.out_ports[0]))
             )
         ]
         gas_node_assets = [
@@ -101,10 +107,7 @@ class _ESDLModelBase(_Model):
             if (
                 (a.asset_type == "Joint")
                 and a.id not in skip_asset_ids
-                and (
-                    (isinstance(a.in_ports[0].carrier, esdl.GasCommodity))
-                    or isinstance(a.out_ports[0].carrier, esdl.GasCommodity)
-                )
+                and (_is_gas_port(a.in_ports[0]) or _is_gas_port(a.out_ports[0]))
             )
         ]
         bus_assets = [
@@ -158,7 +161,7 @@ class _ESDLModelBase(_Model):
                 # check for expected number of ports
                 if len(asset.in_ports) == 2 and len(asset.out_ports) == 2:
                     for p in [*asset.in_ports, *asset.out_ports]:
-                        if isinstance(p.carrier, esdl.HeatCommodity):
+                        if _is_heat_port(p):
                             __set_primary_secondary_heat_ports()
                         else:
                             raise Exception(
@@ -173,10 +176,10 @@ class _ESDLModelBase(_Model):
                     p_heat = 0
                     p_elec = 0
                     for p in [*asset.in_ports, *asset.out_ports]:
-                        if isinstance(p.carrier, esdl.HeatCommodity) and p_heat <= 3:
+                        if _is_heat_port(p) and p_heat <= 3:
                             __set_primary_secondary_heat_ports()
                             p_heat += 1
-                        elif isinstance(p.carrier, esdl.ElectricityCommodity) and p_elec == 0:
+                        elif _is_electricity_port(p) and p_elec == 0:
                             port_map[p.id] = getattr(component, elec_in_suf)
                             p_elec += 1
                         else:
@@ -191,11 +194,9 @@ class _ESDLModelBase(_Model):
                 ):
                     for p in [*asset.in_ports, *asset.out_ports]:
 
-                        if isinstance(p, InPort) and isinstance(
-                            p.carrier, esdl.ElectricityCommodity
-                        ):
+                        if isinstance(p, InPort) and _is_electricity_port(p):
                             port_map[p.id] = getattr(component, elec_in_suf)
-                        elif isinstance(p, InPort) and isinstance(p.carrier, esdl.HeatCommodity):
+                        elif isinstance(p, InPort) and _is_heat_port(p):
                             port_map[p.id] = getattr(component, in_suf)
                         elif isinstance(p, OutPort):  # OutPort
                             port_map[p.id] = getattr(component, out_suf)
@@ -219,9 +220,9 @@ class _ESDLModelBase(_Model):
             ):
                 for p in [*asset.in_ports, *asset.out_ports]:
 
-                    if isinstance(p, InPort) and isinstance(p.carrier, esdl.GasCommodity):
+                    if isinstance(p, InPort) and _is_gas_port(p):
                         port_map[p.id] = getattr(component, gas_in_suf)
-                    elif isinstance(p, InPort) and isinstance(p.carrier, esdl.HeatCommodity):
+                    elif isinstance(p, InPort) and _is_heat_port(p):
                         port_map[p.id] = getattr(component, in_suf)
                     elif isinstance(p, OutPort):  # OutPort
                         port_map[p.id] = getattr(component, out_suf)
@@ -241,9 +242,9 @@ class _ESDLModelBase(_Model):
             ):
                 for p in [*asset.in_ports, *asset.out_ports]:
 
-                    if isinstance(p, InPort) and isinstance(p.carrier, esdl.ElectricityCommodity):
+                    if isinstance(p, InPort) and _is_electricity_port(p):
                         port_map[p.id] = getattr(component, elec_in_suf)
-                    elif isinstance(p, InPort) and isinstance(p.carrier, esdl.HeatCommodity):
+                    elif isinstance(p, InPort) and _is_heat_port(p):
                         port_map[p.id] = getattr(component, in_suf)
                     elif isinstance(p, OutPort):  # OutPort
                         port_map[p.id] = getattr(component, out_suf)
@@ -254,11 +255,11 @@ class _ESDLModelBase(_Model):
                         )
             elif asset.asset_type == "Electrolyzer":
                 if len(asset.out_ports) == 1 and len(asset.in_ports) == 1:
-                    if isinstance(asset.out_ports[0].carrier, esdl.GasCommodity):
+                    if _is_gas_port(asset.out_ports[0]):
                         port_map[asset.out_ports[0].id] = getattr(component, gas_out_suf)
                     else:
                         raise Exception(f"{asset.name} must have a gas commodity on the outport")
-                    if isinstance(asset.in_ports[0].carrier, esdl.ElectricityCommodity):
+                    if _is_electricity_port(asset.in_ports[0]):
                         port_map[asset.in_ports[0].id] = getattr(component, elec_in_suf)
                     else:
                         raise Exception(
@@ -275,18 +276,16 @@ class _ESDLModelBase(_Model):
                 gas_in_ports = 0
 
                 for p in [*asset.in_ports, *asset.out_ports]:
-                    if isinstance(p, InPort) and isinstance(p.carrier, esdl.HeatCommodity):
+                    if isinstance(p, InPort) and _is_heat_port(p):
                         port_map[p.id] = getattr(component, in_suf)
                         heat_in_ports += 1
-                    elif isinstance(p, OutPort) and isinstance(p.carrier, esdl.HeatCommodity):
+                    elif isinstance(p, OutPort) and _is_heat_port(p):
                         port_map[p.id] = getattr(component, out_suf)
                         heat_out_ports += 1
-                    elif isinstance(p, OutPort) and isinstance(
-                        p.carrier, esdl.ElectricityCommodity
-                    ):
+                    elif isinstance(p, OutPort) and _is_electricity_port(p):
                         port_map[p.id] = getattr(component, elec_out_suf)
                         electricity_out_ports += 1
-                    elif isinstance(p, InPort) and isinstance(p.carrier, esdl.GasCommodity):
+                    elif isinstance(p, InPort) and _is_gas_port(p):
                         port_map[p.id] = getattr(component, gas_in_suf)
                         gas_in_ports += 1
                     else:
@@ -308,45 +307,45 @@ class _ESDLModelBase(_Model):
 
             elif (
                 asset.in_ports is None
-                and isinstance(asset.out_ports[0].carrier, esdl.ElectricityCommodity)
+                and _is_electricity_port(asset.out_ports[0])
                 and len(asset.out_ports) == 1
             ):
                 port_map[asset.out_ports[0].id] = getattr(component, elec_out_suf)
             elif (
                 asset.in_ports is None
-                and isinstance(asset.out_ports[0].carrier, esdl.GasCommodity)
+                and _is_gas_port(asset.out_ports[0])
                 and len(asset.out_ports) == 1
             ):
                 port_map[asset.out_ports[0].id] = getattr(component, gas_out_suf)
             elif (
                 len(asset.in_ports) == 1
-                and isinstance(asset.in_ports[0].carrier, esdl.ElectricityCommodity)
+                and _is_electricity_port(asset.in_ports[0])
                 and asset.out_ports is None
             ):
                 port_map[asset.in_ports[0].id] = getattr(component, elec_in_suf)
             elif (
                 len(asset.in_ports) == 1
-                and isinstance(asset.in_ports[0].carrier, esdl.GasCommodity)
+                and _is_gas_port(asset.in_ports[0])
                 and asset.out_ports is None
             ):
                 port_map[asset.in_ports[0].id] = getattr(component, gas_in_suf)
             elif (
                 len(asset.in_ports) == 1
-                and isinstance(asset.in_ports[0].carrier, esdl.HeatCommodity)
+                and _is_heat_port(asset.in_ports[0])
                 and len(asset.out_ports) == 1
             ):
                 port_map[asset.in_ports[0].id] = getattr(component, in_suf)
                 port_map[asset.out_ports[0].id] = getattr(component, out_suf)
             elif (
                 len(asset.in_ports) == 1
-                and isinstance(asset.in_ports[0].carrier, esdl.ElectricityCommodity)
+                and _is_electricity_port(asset.in_ports[0])
                 and len(asset.out_ports) == 1
             ):
                 port_map[asset.in_ports[0].id] = getattr(component, elec_in_suf)
                 port_map[asset.out_ports[0].id] = getattr(component, elec_out_suf)
             elif (
                 len(asset.in_ports) == 1
-                and isinstance(asset.in_ports[0].carrier, esdl.GasCommodity)
+                and _is_gas_port(asset.in_ports[0])
                 and len(asset.out_ports) == 1
             ):
                 port_map[asset.in_ports[0].id] = getattr(component, gas_in_suf)
@@ -425,17 +424,17 @@ class _ESDLModelBase(_Model):
                         conn in connections or tuple(reversed(conn)) in connections
                     ):
                         continue
-                    if isinstance(port.carrier, esdl.HeatCommodity):
+                    if _is_heat_port(port):
                         # First we check if the connected_to.id is in the port_map and if the
                         # connected aasset is of type Pipe. In this case we want to fully connect
                         # the model with head losses and hydraulic power.
                         __set_pipe_port_connections(node_suf, node_assets)
                         i += 1
-                    elif isinstance(port.carrier, esdl.ElectricityCommodity):
+                    elif _is_electricity_port(port):
                         # Same logic as for heat see comments there
                         __set_pipe_port_connections(elec_node_suf, bus_assets)
                         i += 1
-                    elif isinstance(port.carrier, esdl.GasCommodity):
+                    elif _is_gas_port(port):
                         # Same logic as for heat see comments there
                         __set_pipe_port_connections(gas_node_suf, gas_node_assets)
                         i += 1

@@ -178,6 +178,76 @@ class TestVaryingTemperature(TestCase):
                 esdl_asset.attributes["minTemperature"], parameters[f"{asset_id}.min_temperature"]
             )
 
+    def test_1a_temperature_variation_with_compound_carriers(self):
+        """
+        Test checks if the varying network temperature works as expected on a simple network.
+        We give it temperature options such that it should select a minimum delta T to be
+        able to meet the heat demands. It is known which network temperatures should be selected
+        based on the specified input values.
+
+        In this test, carrier temperature options are defined via CompoundCarriers in ESDL.
+        This verifies that temperature options can be parsed correctly via CompoundCarriers in ESDL.
+
+        Checks:
+        - Standard checks for demand matching, heat to discharge and energy conservation
+        - Check available optional supply temperatures are parsed from compound carriers
+        - Check available optional return temperatures are parsed from compound carriers
+        - Check expected supply temperature
+        - Check expected return temperature
+        - Check on integer variable for selected temperature.
+        """
+        import models.unit_cases.case_1a.src.run_1a as run_1a
+        from models.unit_cases.case_1a.src.run_1a import HeatProblemTvar
+
+        base_folder = Path(run_1a.__file__).resolve().parent.parent
+
+        heat_problem = run_esdl_mesido_optimization(
+            HeatProblemTvar,
+            base_folder=base_folder,
+            esdl_file_name="1a_with_compound_carriers.esdl",
+            esdl_parser=ESDLFileParser,
+            profile_reader=ProfileReaderFromFile,
+            input_timeseries_file="timeseries_import.xml",
+        )
+
+        # This optimization problem is to see whether the correct minimum delta temperature is
+        # chosen by the optimization, minimum of 21 deg is needed, only the 86/61 option is
+        # feasible, note that a maximum velocity is set low to achieve this.
+        results = heat_problem.extract_results()
+
+        test = TestCase()
+        test.assertTrue(heat_problem.solver_stats["success"], msg="Optimisation did not succeed")
+
+        # Check that the available supply temperature options are as expected
+        carrier_id = "874321da-fdbf-4776-a8d3-2c6db01d3981"
+        supply_temperature_regimes = heat_problem.temperature_regimes(carrier_id)
+        np.testing.assert_allclose(
+            np.sort(np.asarray(supply_temperature_regimes, dtype=float)),
+            np.sort(np.asarray([81.0, 86.0], dtype=float)),
+        )
+
+        # Check the available return temperature options are as expected
+        carrier_ret_id = "300acabd-3dab-4c86-9453-74ec2c6e8a74"
+        return_temperature_regimes = heat_problem.temperature_regimes(carrier_ret_id)
+        np.testing.assert_allclose(
+            np.sort(np.asarray(return_temperature_regimes, dtype=float)),
+            np.sort(np.asarray([61.0, 66.0], dtype=float)),
+        )
+
+        # Check that the highest supply temperature is selected
+        heat_to_discharge_test(heat_problem, results)
+        demand_matching_test(heat_problem, results)
+        np.testing.assert_allclose(results[f"{carrier_id}_temperature"], 86.0)
+        np.testing.assert_allclose(results[f"{carrier_id}_86.0"], 1.0)
+
+        # Check that the lowest return temperature is selected
+        np.testing.assert_allclose(results[f"{carrier_ret_id}_temperature"], 61.0)
+        np.testing.assert_allclose(results[f"{carrier_ret_id}_61.0"], 1.0)
+
+        demand_matching_test(heat_problem, results)
+        energy_conservation_test(heat_problem, results)
+        heat_to_discharge_test(heat_problem, results)
+
     def test_3a_temperature_variation_supply(self):
         """
         Check varying temperature behoviour for network with storage (tank). In this case we
@@ -473,6 +543,61 @@ class TestVaryingTemperature(TestCase):
         demand_matching_test(heat_problem, results)
         energy_conservation_test(heat_problem, results)
         heat_to_discharge_test(heat_problem, results)
+
+    def test_hex_temperature_variation_secondary_with_compound_carriers(self):
+        """
+        Check to see the functioning of the varying network temperature with a heat exchanger where
+        all options are feasible and we expect it to take the most advantageous one, which in this
+        case is the lowest one.
+
+        In this test, carrier temperature options are defined via CompoundCarriers in ESDL.
+        This verifies that temperature options can be parsed correctly via CompoundCarriers in ESDL.
+
+        Checks:
+        - Standard checks for demand matching, heat to discharge and energy conservation
+        - Check available optional secondary output temperatures are parsed from compound carriers
+        - Check expected secondary output temperature
+        - Check on integer variable for selected temperature.
+        """
+        import models.heat_exchange.src.run_heat_exchanger as run_heat_exchanger
+        from models.heat_exchange.src.run_heat_exchanger import HeatProblemTvarSecondary
+
+        base_folder = Path(run_heat_exchanger.__file__).resolve().parent.parent
+
+        heat_problem = run_esdl_mesido_optimization(
+            HeatProblemTvarSecondary,
+            base_folder=base_folder,
+            esdl_file_name="heat_exchanger_with_compound_carriers.esdl",
+            esdl_parser=ESDLFileParser,
+            profile_reader=ProfileReaderFromFile,
+            input_timeseries_file="timeseries_import.xml",
+        )
+
+        test = TestCase()
+        test.assertTrue(heat_problem.solver_stats["success"], msg="Optimisation did not succeed")
+
+        # optimization with two choices in secondary supply temp 71 and 91 deg
+        # lowest temperature should be selected because of heat minimization and lower T has
+        # lower heat loss.
+        results = heat_problem.extract_results()
+
+        demand_matching_test(heat_problem, results)
+        energy_conservation_test(heat_problem, results)
+        heat_to_discharge_test(heat_problem, results)
+
+        # Check that the available secondary output temperature options are as expected
+        carrier_sec_id = "24cf9f44-ec51-45a6-bd46-9096b81155c7"
+        sec_id_temperature_regimes = heat_problem.temperature_regimes(carrier_sec_id)
+        np.testing.assert_allclose(
+            np.sort(np.asarray(sec_id_temperature_regimes, dtype=float)),
+            np.sort(np.asarray([91.0, 71.0], dtype=float)),
+        )
+
+        # Check that the lowest temperature (71.0) is the outputted temperature
+        np.testing.assert_allclose(results[f"{carrier_sec_id}_temperature"], 71.0)
+        # Verify that also the integer is correctly set
+        np.testing.assert_allclose(results[f"{carrier_sec_id}_71.0"], 1.0)
+        np.testing.assert_allclose(results[f"{carrier_sec_id}_91.0"], 0.0)
 
     def test_heat_pump_varying_temperature(self):
         """

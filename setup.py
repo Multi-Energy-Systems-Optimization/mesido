@@ -63,7 +63,7 @@ setup(
         # < 81.0.0 needed for pandapipes (still to be removed)
         # < 82.0.0 needed for pkg_resources (used in rtctools)
         "setuptools <= 80.9.0",
-        "pyesdl[profiles] == 26.7.1",
+        "pyesdl[profiles] == 26.10.4",
         "pandas >= 1.3.1, < 2.0",
         # Keep this in sync with the casadi version bundled by rtctools-highs
         # below (see its release tag, format "highs-<HIGHS_VERSION>-casadi-<CASADI_VERSION>").
