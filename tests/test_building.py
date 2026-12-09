@@ -158,6 +158,7 @@ class TestBuilding(TestCase):
                         profile=measure_asset_profile,
                         asset=measure_asset_obj,
                     )
+                    loaded_profile_data_converted *= measure_asset_profile.multiplier
                     # Check that profile specified via a measure asset, which ended up in the
                     # profile_reader, is as expected. By comparing it to a manually loaded version
                     # of the profile.

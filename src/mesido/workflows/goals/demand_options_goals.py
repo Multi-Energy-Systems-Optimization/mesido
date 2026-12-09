@@ -1,4 +1,5 @@
 import logging
+from typing import List
 
 import casadi as ca
 
@@ -12,10 +13,10 @@ logger = logging.getLogger("mesido")
 logger.setLevel(logging.INFO)
 
 
-class TargetDemandAlternativesGlobalGoal(Goal):
+class TargetDemandAlternativesGoal(Goal):
     """Match demand using horizon-wide selectors and registered alternative profile inputs.
 
-    Pass selector names from the demand's global insulation class map as profile_bools.
+    Pass selector names from the demand profile alternative map as profile_bools.
     Register each profile in constant_inputs under
     ``<selector_name>__alternative_target_profile`` before transcription.
     """
@@ -47,3 +48,29 @@ class TargetDemandAlternativesGlobalGoal(Goal):
             selected_target += alternative_target_profile * global_profile_selector
 
         return demand - selected_target
+
+
+def demand_alternatives_goals(optimization_problem) -> List[TargetDemandAlternativesGoal]:
+    """Create a TargetDemandAlternativesGoal for every demand with profile alternatives."""
+    goals = []
+    bounds = optimization_problem.bounds()
+    for dmnd_id, alternatives in optimization_problem.demand_profile_alternative_map.items():
+        profiles = []
+        selector_names = []
+        for alternative, selector_name in alternatives.items():
+            profile = optimization_problem.get_demand_alternative_profile(alternative, 0)
+            profiles.append(profile)
+            selector_names.append(selector_name)
+
+            max_heat_bound = bounds[f"{dmnd_id}.HeatIn.Heat"][1]
+            max_heat = np.max(getattr(max_heat_bound, "values", max_heat_bound))
+            if max_heat < max(profile.values):
+                logger.warning(
+                    f"{dmnd_id} has a flow limit, {max_heat}, lower than what is required for the "
+                    f"maximum demand {max(profile.values)}"
+                )
+
+        goals.append(
+            TargetDemandAlternativesGoal(f"{dmnd_id}.Heat_demand", profiles, selector_names)
+        )
+    return goals

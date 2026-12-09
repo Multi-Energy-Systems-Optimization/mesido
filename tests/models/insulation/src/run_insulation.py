@@ -1,48 +1,24 @@
 import esdl
 
-from mesido.demand_insulation_class import DemandInsulationClass
+from mesido.demand_profile_alternative import DemandProfileAlternative
 from mesido.esdl.esdl_mixin import ESDLMixin
 from mesido.esdl.esdl_parser import ESDLFileParser
 from mesido.esdl.profile_parser import ProfileReaderFromFile
 from mesido.techno_economic_mixin import TechnoEconomicMixin
-from mesido.workflows.goals.demand_options_goals import (
-    TargetDemandAlternativesGlobalGoal,
-)
+from mesido.workflows.goals.demand_options_goals import demand_alternatives_goals
 
 import casadi as ca
 import numpy as np
 
 from rtctools.optimization.collocated_integrated_optimization_problem import (
     CollocatedIntegratedOptimizationProblem,
-    logger,
 )
 from rtctools.optimization.goal_programming_mixin import Goal, GoalProgrammingMixin
 from rtctools.optimization.linearized_order_goal_programming_mixin import (
     LinearizedOrderGoalProgrammingMixin,
 )
-from rtctools.optimization.timeseries import Timeseries
 from rtctools.util import run_optimization_problem
 
-
-# class TargetHeatGoal(Goal):
-#     priority = 1
-
-#     order = 2
-
-#     def __init__(self, state, target):
-#         self.state = state
-
-#         self.target_min = target
-#         self.target_max = target
-#         try:
-#             self.function_range = (-1.0e6, max(2.0 * max(target.values), 1.0e6))
-#             self.function_nominal = max(np.median(target.values), 1.0e6)
-#         except Exception:
-#             self.function_range = (-1.0e6, max(2.0 * target, 1.0e6))
-#             self.function_nominal = max(target, 1.0e6)
-
-#     def function(self, optimization_problem, ensemble_member):
-#         return optimization_problem.state(self.state)
 
 class TargetHeatGoal(Goal):
     priority = 1
@@ -63,23 +39,11 @@ class TargetHeatGoal(Goal):
         self.function_range = (-max_profile, max_profile)
         self.function_nominal = max(max_profile, 1.0)
 
-        # self.function_range = (-1.0e6, 1.0e6)
-        # self.function_nominal = 1.0e6
-
     def function(self, optimization_problem, ensemble_member):
         y = optimization_problem.state(self.state)
 
         selected_target = 0.0
-
-        # for profile, bool_state in zip(
-        #     self.profiles, self.profile_bools
-        # ):
-        #     selected_target += ca.times(
-        #         ca.DM(profile.values),
-        #         bool_state,
-        #     )
-
-            
+           
         for profile, selector_name in zip(self.profiles, self.profile_bools):
             is_insulation_active_var = optimization_problem.state(selector_name)
             selected_target += ca.times(
@@ -106,7 +70,7 @@ class MinimizeSourcesHeatGoal(Goal):
         return optimization_problem.state(f"{self.source}.Heat_source")
 
 
-class MinimizeSourcesFlowGoal(Goal):  # or pipediametersizingproblem
+class MinimizeSourcesFlowGoal(Goal):
     priority = 3
 
     order = 1
@@ -132,108 +96,47 @@ class HeatProblem(
         for s in self.energy_system_components["heat_source"]:
             goals.append(MinimizeSourcesHeatGoal(s))
 
-        bounds = self.bounds()
-        alternative_profiles = self.constant_inputs(0)
-        demand_type = ["heat_demand", "cold_demand"]
-        for dtype in demand_type:
-            for demand in self.energy_system_components.get(dtype, []):
-
-                state = f"{demand}.{dtype[0].upper() + dtype[1:]}"
-
-                # Adding constraints for the entire time horizon per demand insulation
-                demand_insulation_classes = (
-                    self._HeatPhysicsMixin__demand_insulation_class_global_map[demand]
-                )
-
-                target = None
-                demand_profile_for_this_class = []
-                is_insulation_class_active_name_list = []
-                for pc_var_name in demand_insulation_classes.values():
-                    demand_profile_for_this_class.append(
-                        alternative_profiles[f"{pc_var_name}__alternative_target_profile"]
-                    )
-                    is_insulation_class_active_name_list.append(pc_var_name)
-
-                    target = demand_profile_for_this_class[-1]
-                    if bounds[f"{demand}.HeatIn.Heat"][1] < max(target.values):
-                        logger.warning(
-                            f"{demand} has a flow limit, {bounds[f'{demand}.HeatIn.Heat'][1]}, "
-                            f"lower than what is required for the maximum demand {max(target.values)}"
-                        )
-
-                goals.append(
-                    TargetDemandAlternativesGlobalGoal(
-                        state,
-                        demand_profile_for_this_class,
-                        is_insulation_class_active_name_list,
-                    )
-                )
+        goals.extend(demand_alternatives_goals(self))
 
         return goals
-
-    # Still to double check this
-    def constant_inputs(self, ensemble_member):
-        inputs = super().constant_inputs(ensemble_member).copy()
-        scaling_factors = {
-            "measure_asset_id_1": 0.6,
-            "measure_asset_id_2": 0.9,
-            "measure_asset_id_3": 1.0,
-        }
-
-        global_map = getattr(
-            self, "_HeatPhysicsMixin__demand_insulation_class_global_map", {}
-        )
-        for demand, alternatives in global_map.items():
-            target = self.get_timeseries(
-                f"{demand}.target_heat_demand", ensemble_member
-            )
-            for alternative, selector_name in alternatives.items():
-                inputs[f"{selector_name}__alternative_target_profile"] = Timeseries(
-                    target.times,
-                    scaling_factors[alternative.demand_scaling_factor] * target.values,
-                )
-
-        return inputs
 
     def energy_system_options(self):
         options = super().energy_system_options()
         options["heat_loss_disconnected_pipe"] = True
         options["include_demand_insulation_options"] = True
-        # options["neglect_pipe_heat_losses"] = True
 
         return options
 
     def times(self, variable=None) -> np.ndarray:
         return super().times(variable)[:5]
 
-    # This is the demand values read from the input file "timeseries_import.xml"
-    def base_demand_load(self, demand_name):
-        base_target_profile = self.get_timeseries(f"{demand_name}.target_heat_demand")
+    def base_demand_load(self, demand_id):
+        base_target_profile = self.get_timeseries(f"{demand_id}.target_heat_demand")
         return base_target_profile.values
 
-    def insulation_levels(self):
+    def demand_alternative_attributes(self):
         attributes = {
-            "insulation_level": ["measure_id_1", "measure_id_2", "measure_id_3"], # -> this can be the measure_id
-            "scaling_factor": ["measure_asset_id_1", "measure_asset_id_2", "measure_asset_id_3"],
-            # [0.6, 0.9, 1.0],  # -> this can become the actual profiles instead of factors or the measure_asset_id-> can be used to get the profile from self._ESDLMixin__profile_reader._profiles[0][f"{measure_asset_id}.target_heat_demand"].value
-            "Tmin_deg": [50, 60, 70],  # -> propery for the demand_alternative
-            "insulation_cost_euro": [5.0e6, 2.0e6, 1.0e6],  # -> propery for the demand_alternative
+            "alternative_id": ["A", "B", "C"],
+            "scaling_factor": [0.6, 0.9, 1.0],
+            "Tmin_deg": [50, 60, 70],
+            "insulation_cost_euro": [5.0e6, 2.0e6, 1.0e6],
         }
         return attributes
 
-    def demand_insulation_classes(self, demand_insualtion):
+    def demand_profile_alternatives(self, demand_id):
+        attributes = self.demand_alternative_attributes()
         available_demand_insulation_classes = []
-        for dmnd in self.energy_system_components["heat_demand"]:
-            for ii in range(len(self.insulation_levels()["insulation_level"])):
-                available_demand_insulation_classes.append(
-                    DemandInsulationClass(
-                        self.insulation_levels()["insulation_level"][ii],
-                        dmnd,
-                        self.insulation_levels()["Tmin_deg"][ii],
-                        self.insulation_levels()["scaling_factor"][ii],
-                        self.insulation_levels()["insulation_cost_euro"][ii],
-                    )
+        for ii in range(len(attributes["alternative_id"])):
+            available_demand_insulation_classes.append(
+                DemandProfileAlternative(
+                    attributes["alternative_id"][ii],
+                    demand_id,
+                    # TODO: Tmin and cost are not yet taken from the ESDL
+                    attributes["Tmin_deg"][ii],
+                    attributes["scaling_factor"][ii],
+                    attributes["insulation_cost_euro"][ii],
                 )
+            )
         return available_demand_insulation_classes
 
     def solver_options(self):
@@ -286,6 +189,8 @@ class HeatProblemB(
         for s in self.energy_system_components["heat_source"]:
             goals.append(MinimizeSourcesHeatGoal(s))
 
+        goals.extend(demand_alternatives_goals(self))
+
         return goals
 
     def energy_system_options(self):
@@ -298,36 +203,36 @@ class HeatProblemB(
     def times(self, variable=None) -> np.ndarray:
         return super().times(variable)[:5]
 
-    def insulation_levels(self):
+    def demand_alternative_attributes(self):
         attributes = {
-            "insulation_level": ["A", "B", "C"],
+            "alternative_id": ["A", "B", "C"],
             "scaling_factor": [0.6, 0.9, 1.0],
             "Tmin_deg": [50, 60, 70],
             "insulation_cost_euro": [5.0e6, 2.0e6, 1.0e6],
         }
         return attributes
 
-    def demand_insulation_classes(self, demand_insualtion):
+    def demand_profile_alternatives(self, demand_id):
         name_to_id = self.esdl_asset_name_to_id_map
         available_demand_insulation_classes = []
-        for ii in range(len(self.insulation_levels()["insulation_level"])):
+        for ii in range(len(self.demand_alternative_attributes()["alternative_id"])):
             available_demand_insulation_classes.append(
-                DemandInsulationClass(
-                    self.insulation_levels()["insulation_level"][ii],
+                DemandProfileAlternative(
+                    self.demand_alternative_attributes()["alternative_id"][ii],
                     name_to_id["HeatingDemand_e6b3"],
-                    self.insulation_levels()["Tmin_deg"][ii],
-                    self.insulation_levels()["scaling_factor"][ii],
-                    self.insulation_levels()["insulation_cost_euro"][ii],
+                    self.demand_alternative_attributes()["Tmin_deg"][ii],
+                    self.demand_alternative_attributes()["scaling_factor"][ii],
+                    self.demand_alternative_attributes()["insulation_cost_euro"][ii],
                 )
             )
         # Only make insulation level C available for HeatingDemand_f15e
         available_demand_insulation_classes.append(
-            DemandInsulationClass(
-                self.insulation_levels()["insulation_level"][2],
+            DemandProfileAlternative(
+                self.demand_alternative_attributes()["alternative_id"][2],
                 name_to_id["HeatingDemand_f15e"],
-                self.insulation_levels()["Tmin_deg"][2],
-                self.insulation_levels()["scaling_factor"][2],
-                self.insulation_levels()["insulation_cost_euro"][2],
+                self.demand_alternative_attributes()["Tmin_deg"][2],
+                self.demand_alternative_attributes()["scaling_factor"][2],
+                self.demand_alternative_attributes()["insulation_cost_euro"][2],
             )
         )
 
@@ -423,4 +328,5 @@ if __name__ == "__main__":
         profile_reader=ProfileReaderFromFile,
         input_timeseries_file="timeseries_import.xml",
     )
+    results = heat_problem.extract_results()
     print("Execution time: " + time.strftime("%M:%S", time.gmtime(time.time() - start_time)))

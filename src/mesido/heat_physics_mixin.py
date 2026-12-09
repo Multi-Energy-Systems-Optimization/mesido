@@ -7,7 +7,7 @@ import casadi as ca
 from mesido._heat_loss_u_values_pipe import pipe_heat_loss
 from mesido.base_component_type_mixin import BaseComponentTypeMixin
 from mesido.base_problem_mixin import BaseProblemMixin
-from mesido.demand_insulation_class import DemandInsulationClass
+from mesido.demand_profile_alternative import DemandProfileAlternative
 from mesido.head_loss_class import HeadLossClass, HeadLossOption
 from mesido.network_common import NetworkSettings
 
@@ -145,9 +145,9 @@ class HeatPhysicsMixin(
         self._pipe_heat_losses = {}
 
         # Boolean variables for the insulation options per demand.
-        self.__demand_insulation_class_global_var = {} # value 0/1: demand insulation - not active/active
-        self.__demand_insulation_class_global_var_bounds = {}
-        self.__demand_insulation_class_global_map = {}
+        self.__demand_profile_alternative_var = {}
+        self.__demand_profile_alternative_var_bounds = {}
+        self.__demand_profile_alternative_map = {}
         self.__demand_insulation_class_result = {}
 
         # Boolean variables for the linear line segment options per pipe.
@@ -474,33 +474,33 @@ class HeatPhysicsMixin(
                     h = self.__pipe_heat_loss_parameters[ensemble_member]
                     h[f"{pipe}.Heat_loss"] = heat_loss
 
-        # Demand insulation link
-        for demand_name in self.energy_system_components.get("heat_demand", []):
-            alternatives = self.demand_insulation_classes(demand_name)
+        # Demand profile alternative link
+        for demand_id in self.energy_system_components.get("heat_demand", []):
+            alternatives = self.demand_profile_alternatives(demand_id)
             if not alternatives or len(alternatives) == 1:
                 continue
 
-            self.__demand_insulation_class_global_map[demand_name] = {}
+            self.__demand_profile_alternative_map[demand_id] = {}
             for alternative in alternatives:
-                if demand_name != alternative.name_demand:
+                if demand_id != alternative.demand_id:
                     continue
 
-                global_var_name = (
-                    f"{demand_name}__demand_insulation_class_"
-                    f"{alternative.name_insulation_level}_global"
+                alternative_var_name = (
+                    f"{demand_id}__demand_profile_alternative_"
+                    f"{alternative.alternative_id}"
                 )
-                if global_var_name in (
-                    self.__demand_insulation_class_global_map[demand_name].values()
+                if alternative_var_name in (
+                    self.__demand_profile_alternative_map[demand_id].values()
                 ):
-                    raise Exception(f"Resolve duplicate insulation: {alternative}.")
+                    raise Exception(f"Resolve duplicate profile alternative: {alternative}.")
 
-                self.__demand_insulation_class_global_map[demand_name][alternative] = (
-                    global_var_name
+                self.__demand_profile_alternative_map[demand_id][alternative] = (
+                    alternative_var_name
                 )
-                self.__demand_insulation_class_global_var[global_var_name] = ca.MX.sym(
-                    global_var_name
+                self.__demand_profile_alternative_var[alternative_var_name] = ca.MX.sym(
+                    alternative_var_name
                 )
-                self.__demand_insulation_class_global_var_bounds[global_var_name] = (0.0, 1.0)
+                self.__demand_profile_alternative_var_bounds[alternative_var_name] = (0.0, 1.0)
 
         # Check that buffer information is logical and
         # set the stored heat at t0 in the buffer(s) via bounds
@@ -621,7 +621,7 @@ class HeatPhysicsMixin(
 
         return options
 
-    def demand_insulation_classes(self, demand_insulation: str) -> List[DemandInsulationClass]:
+    def demand_profile_alternatives(self, demand_id: str) -> List[DemandProfileAlternative]:
         """
         If the returned List is:
         - empty: use the demand insulation properties from the model
@@ -631,7 +631,45 @@ class HeatPhysicsMixin(
         """
         return []
 
-    def get_optimized_deman_insulation_class(self, demand_insulation: str) -> DemandInsulationClass:
+    @property
+    def demand_profile_alternative_map(self) -> Dict[
+        str, Dict[DemandProfileAlternative, str]
+    ]:
+        """
+        Per-demand alternatives mapped to the names of their binary selection variables.
+        """
+        return self.__demand_profile_alternative_map
+
+    def get_demand_alternative_profile(
+        self, alternative: DemandProfileAlternative, ensemble_member: int
+    ) -> Timeseries:
+        """
+        Target heat demand profile of an insulation class: demand_scaling_factor times either the
+        profile of alternative.profile_id (read by the ESDL profile reader) or, if that is None,
+        the profile of the demand itself.
+        """
+        if alternative.profile_id is None:
+            base = self.get_timeseries(
+                f"{alternative.demand_id}.target_heat_demand", ensemble_member
+            )
+            return Timeseries(base.times, alternative.demand_scaling_factor * base.values)
+
+        times = self.times()
+        values = self.get_profile_values(
+            f"{alternative.profile_id}.target_heat_demand", ensemble_member
+        )
+        return Timeseries(times, alternative.demand_scaling_factor * values[: len(times)])
+
+    def constant_inputs(self, ensemble_member):
+        inputs = super().constant_inputs(ensemble_member).copy()
+        for alternatives in self.__demand_profile_alternative_map.values():
+            for alternative, selector_name in alternatives.items():
+                inputs[f"{selector_name}__alternative_target_profile"] = (
+                    self.get_demand_alternative_profile(alternative, ensemble_member)
+                )
+        return inputs
+
+    def get_optimized_deman_insulation_class(self, demand_insulation: str) -> DemandProfileAlternative:
         """
         Return the optimized demand_insulation class for a specific pipe. If no
         optimized demand insulation class is available (yet), a `KeyError` is returned.
@@ -647,7 +685,7 @@ class HeatPhysicsMixin(
         variables = super().extra_variables.copy()
         variables.extend(self.__pipe_heat_loss_var.values())
         variables.extend(self.__ates_max_stored_heat_var.values())
-        variables.extend(self.__demand_insulation_class_global_var.values())
+        variables.extend(self.__demand_profile_alternative_var.values())
         return variables
 
     @property
@@ -675,7 +713,7 @@ class HeatPhysicsMixin(
         All variables that only can take integer values should be added to this function.
         """
         if (
-            variable in self.__demand_insulation_class_global_var
+            variable in self.__demand_profile_alternative_var
             or variable in self.__pipe_linear_line_segment_var
             or variable in self.__carrier_selected_var
             or variable in self.__ates_temperature_selected_var
@@ -710,7 +748,7 @@ class HeatPhysicsMixin(
         bounds = super().bounds()
         bounds.update(self.__heat_flow_direct_bounds)
         bounds.update(self.__buffer_t0_bounds)
-        bounds.update(self.__demand_insulation_class_global_var_bounds)
+        bounds.update(self.__demand_profile_alternative_var_bounds)
         bounds.update(self.__pipe_linear_line_segment_var_bounds)
         bounds.update(self._pipe_heat_loss_var_bounds)
         bounds.update(self.__temperature_regime_var_bounds)
@@ -892,10 +930,10 @@ class HeatPhysicsMixin(
             b_t0 = (Timeseries(t, lb), Timeseries(t, ub))
             self.__buffer_t0_bounds[stored_heat] = self.merge_bounds(bounds[stored_heat], b_t0)
 
-    def __demand_insulation_class_global_constraints(self, ensemble_member):
-        """Select exactly one global insulation class per demand for the entire horizon."""
+    def __demand_profile_alternative_constraints(self, ensemble_member):
+        """Select exactly one demand alternative per demand for the entire horizon."""
         constraints = []
-        for alternatives in self.__demand_insulation_class_global_map.values():
+        for alternatives in self.__demand_profile_alternative_map.values():
             if not alternatives:
                 continue
 
@@ -3746,7 +3784,7 @@ class HeatPhysicsMixin(
         constraints.extend(self.__pipe_rate_heat_change_constraints(ensemble_member))
 
         if self.energy_system_options()["include_demand_insulation_options"]:
-            constraints.extend(self.__demand_insulation_class_global_constraints(ensemble_member))
+            constraints.extend(self.__demand_profile_alternative_constraints(ensemble_member))
 
         constraints.extend(self.__ates_max_stored_heat_constraints(ensemble_member))
         constraints.extend(

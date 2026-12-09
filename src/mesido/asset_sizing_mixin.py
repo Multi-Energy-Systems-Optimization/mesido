@@ -8,7 +8,7 @@ import esdl
 
 from mesido._heat_loss_u_values_pipe import pipe_heat_loss
 from mesido.base_component_type_mixin import BaseComponentTypeMixin
-from mesido.demand_insulation_class import DemandInsulationClass
+from mesido.demand_profile_alternative import DemandProfileAlternative
 from mesido.esdl.asset_to_component_base import AssetStateEnum
 from mesido.esdl.common import Asset
 from mesido.esdl.esdl_additional_vars_mixin import get_asset_contraints
@@ -1005,7 +1005,7 @@ class AssetSizingMixin(BaseComponentTypeMixin, CollocatedIntegratedOptimizationP
         """
         return self.__gas_pipe_topo_pipe_class_result[pipe]
 
-    def get_optimized_deman_insulation_class(self, demand_insulation: str) -> DemandInsulationClass:
+    def get_optimized_deman_insulation_class(self, demand_insulation: str) -> DemandProfileAlternative:
         """
         Return the optimized demand_insulation class for a specific pipe. If no
         optimized demand insulation class is available (yet), a `KeyError` is returned.
