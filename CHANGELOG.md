@@ -7,6 +7,7 @@
 ## Changed
 - The energy_system_option 'include_flow_direction_variables' is set to False for stage 1 of the grow_workflow, to reduce the number of binary flow variables.
 - The multi commodity simulator is updated to allow for two methods, optimising by merit order and by minimising the total marginal costs.
+- Upgrade to rtc-tools 2.9.0a4 (pre-release), rtctools-highs 0.2.0 (HiGHS 1.16.0) and casadi 3.8.2; Python 3.10 is no longer supported.
 
 ## Fixed
 - xxx

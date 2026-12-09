@@ -1,14 +1,16 @@
 """Tests for the HiGHS solver integration via rtctools-highs.
 
 Verifies:
-1. rtctools_highs registers the pinned HiGHS version (see EXPECTED_HIGHS_VERSION
-   below) rather than the older version bundled with CasADi.
+1. rtctools_highs registers its own HiGHS version (rtctools_highs.__highs_version__)
+   rather than the older version bundled with CasADi.
 2. The Python GIL is released during CasADi solves, enabling concurrent Python
    threads while the solver runs. This requires CasADi to be built with GIL
    release support (see mesido's setup.py / requirements for the pinned version).
 """
 
 import re
+import subprocess
+import sys
 import threading
 import time
 
@@ -16,19 +18,24 @@ import casadi as ca
 
 import numpy as np
 
-import rtctools_highs  # noqa: F401 — registers the pinned HiGHS plugin with CasADi
+import rtctools_highs  # registers the HiGHS plugin with CasADi on import
 
-# HiGHS version registered by the "rtctools-highs" pin in setup.py. Update this
-# when that pin changes — the upstream release tag encodes the bundled HiGHS
-# version (format: "highs-<HIGHS_VERSION>-casadi-<CASADI_VERSION>", see
-# https://github.com/rtc-tools/rtc-tools-casadi-plugins/tags).
-EXPECTED_HIGHS_VERSION = "1.15.1"
+# Solves a trivial QP, logging to the file given as argv[1].
+_HIGHS_VERSION_SCRIPT = """
+import sys
 
+import casadi as ca
 
-def _make_solver(**highs_opts):
-    x = ca.MX.sym("x")
-    qp = {"x": x, "f": (x - 1) ** 2, "g": x}
-    return ca.qpsol("s", "highs", qp, {"highs": highs_opts})
+import rtctools_highs
+
+x = ca.MX.sym("x")
+qp = {"x": x, "f": (x - 1) ** 2, "g": x}
+solver = ca.qpsol(
+    "s", "highs", qp, {"highs": {"output_flag": True, "log_file": sys.argv[1]}}
+)
+solver(lbx=-10, ubx=10, lbg=0, ubg=2)
+assert solver.stats()["return_status"] == "Optimal"
+"""
 
 
 # Weight-to-value offset for _make_slow_knapsack_solver. A "strongly correlated"
@@ -70,18 +77,24 @@ def _make_slow_knapsack_solver(n_items=40, seed=1):
 
 class TestHiGHSVersion:
     def test_highs_version(self, tmp_path):
-        """The HiGHS version registered by rtctools_highs must match the pinned version."""
-        log_file = str(tmp_path / "highs.log")
-        solver = _make_solver(output_flag=True, log_file=log_file)
-        solver(lbx=-10, ubx=10, lbg=0, ubg=2)
+        """The HiGHS version that runs must match the one rtctools_highs declares."""
+        log_file = tmp_path / "highs.log"
+        # Run in a fresh interpreter: HiGHS 1.16.0 logs its version banner only for the first
+        # solve in a process.
+        proc = subprocess.run(
+            [sys.executable, "-c", _HIGHS_VERSION_SCRIPT, str(log_file)],
+            capture_output=True,
+            encoding="utf-8",
+            errors="replace",
+        )
+        assert proc.returncode == 0, f"HiGHS version script failed:\n{proc.stderr}"
 
-        assert solver.stats()["return_status"] == "Optimal"
-
-        log = (tmp_path / "highs.log").read_text()
+        log = log_file.read_text()
         match = re.search(r"Running HiGHS (\S+)", log)
         assert match, f"HiGHS version line not found in log:\n{log}"
-        assert match.group(1) == EXPECTED_HIGHS_VERSION, (
-            f"Expected HiGHS {EXPECTED_HIGHS_VERSION} but got {match.group(1)} — "
+        expected = rtctools_highs.__highs_version__
+        assert match.group(1) == expected, (
+            f"Expected HiGHS {expected} but got {match.group(1)} — "
             "the CasADi-bundled HiGHS version may have been loaded instead"
         )
 
