@@ -1554,7 +1554,7 @@ class HeatPhysicsMixin(
         return constraints
 
     def __base_heat_to_discharge_variable_temp_constraints(
-        self, ensemble_member: int, asset_type: str
+        self, ensemble_member: int, asset_type: str, hydraulic_side: str = None
     ):
         """
         Base helper function for heat to discharge constraints when the out carrier has a
@@ -1568,28 +1568,32 @@ class HeatPhysicsMixin(
         ----------
         ensemble_member : The ensemble member index.
         asset_type : The asset type (e.g., "heat_source", "cold_demand").
+        hydraulic_side : Optional hydraulic side (e.g., "Primary", "Secondary").
         """
         constraints = []
         parameters = self.parameters(ensemble_member)
         for asset in self.energy_system_components.get(asset_type, []):
             temp_out_profile, sup_carrier_name, temp_out_prof_start_idx, temp_out_prof_end_idx = (
-                self.__get_out_port_carrier_temp_profile(parameters, asset, asset_type)
+                self.__get_out_port_carrier_temp_profile(
+                    parameters, asset, asset_type, hydraulic_side
+                )
             )
             if (
                 temp_out_profile is not None
             ):  # Case where the out carrier has a temp profile assigned to it.
-                heat_nominal = parameters[f"{asset}.Heat_nominal"]
+                asset_prefix = f"{asset}.{hydraulic_side}" if hydraulic_side else asset
+                heat_nominal = parameters[f"{asset_prefix}.Heat_nominal"]
                 heat_out_vector = self.__state_vector_scaled(
-                    f"{asset}.HeatOut.Heat", ensemble_member
+                    f"{asset_prefix}.HeatOut.Heat", ensemble_member
                 )
-                discharge_vector = self.__state_vector_scaled(f"{asset}.Q", ensemble_member)
-                cp = parameters[f"{asset}.cp"]
-                rho = parameters[f"{asset}.rho"]
+                discharge_vector = self.__state_vector_scaled(f"{asset_prefix}.Q", ensemble_member)
+                cp = parameters[f"{asset_prefix}.cp"]
+                rho = parameters[f"{asset_prefix}.rho"]
                 temp_out_profile_values = temp_out_profile.values[
                     temp_out_prof_start_idx : temp_out_prof_end_idx + 1
                 ]
                 heat_out_vector_expected = discharge_vector * cp * rho * temp_out_profile_values
-                ret_temperature = parameters[f"{asset}.T_return"]
+                ret_temperature = parameters[f"{asset_prefix}.T_return"]
                 assert np.all(temp_out_profile_values >= ret_temperature)
                 constraints.append(
                     (
@@ -3148,55 +3152,17 @@ class HeatPhysicsMixin(
         ----------
         ensemble_member : The ensemble member index.
         """
-        constraints = []
-        parameters = self.parameters(ensemble_member)
-        hydraulic_side = "Secondary"
-        for asset_id in [
-            *self.energy_system_components.get("heat_exchanger", []),
-            *self.energy_system_components.get("heat_pump", []),
-        ]:
-            asset_type = (
-                "heat_pump"
-                if asset_id in self.energy_system_components.get("heat_pump", [])
-                else "heat_exchanger"
+        # TODO: Cater for the heat exchanger temperature profile of the carrier linked to
+        #  secondary supply when the carrier linked to secondary return has a temperature
+        #  regime and heat_exchanger_bypass is True.
+        constraints = self.__base_heat_to_discharge_variable_temp_constraints(
+            ensemble_member, "heat_exchanger", hydraulic_side="Secondary"
+        )
+        constraints.extend(
+            self.__base_heat_to_discharge_variable_temp_constraints(
+                ensemble_member, "heat_pump", hydraulic_side="Secondary"
             )
-            (
-                temp_out_profile,
-                sup_carrier_name,
-                temp_out_prof_start_idx,
-                temp_out_prof_end_idx,
-            ) = self.__get_out_port_carrier_temp_profile(
-                parameters, asset_id, asset_type, hydraulic_side
-            )
-            if (
-                temp_out_profile is not None
-            ):  # Case where the out carrier of secondary side has a temp profile assigned to it.
-                # TODO: Cater for the heat exchanger temperature profile of the carrier linked to
-                #  secondary supply when the carrier linked to secondary return has a temperature
-                #  regime and heat_exchanger_bypass is True.
-                heat_nominal = parameters[f"{asset_id}.{hydraulic_side}.Heat_nominal"]
-                heat_out_vector = self.__state_vector_scaled(
-                    f"{asset_id}.{hydraulic_side}.HeatOut.Heat", ensemble_member
-                )
-                discharge_vector = self.__state_vector_scaled(
-                    f"{asset_id}.{hydraulic_side}.Q", ensemble_member
-                )
-                cp = parameters[f"{asset_id}.{hydraulic_side}.cp"]
-                rho = parameters[f"{asset_id}.{hydraulic_side}.rho"]
-                temp_out_profile_values = temp_out_profile.values[
-                    temp_out_prof_start_idx : temp_out_prof_end_idx + 1
-                ]
-                heat_out_vector_expected = discharge_vector * cp * rho * temp_out_profile_values
-                ret_temperature = parameters[f"{asset_id}.{hydraulic_side}.T_return"]
-                assert np.all(temp_out_profile_values >= ret_temperature)
-                constraints.append(
-                    (
-                        (heat_out_vector - heat_out_vector_expected) / heat_nominal,
-                        0.0,
-                        0.0,
-                    )
-                )
-
+        )
         return constraints
 
     def __state_vector_scaled(self, variable, ensemble_member):
