@@ -14,7 +14,27 @@ from mesido.pipe_class import TRACE_TO_SINGLE_PIPE_COST_FACTOR
 import numpy as np
 
 
-def __get_out_port_temp_profile(solution, asset_name, asset_type):
+def calculate_pipe_port_temperature(pipe_id: str, pipe_port: str, results: dict, parameters: dict):
+    """
+    Calculate pipe temperature at port (i.e. outlet or inlet ) from heat flow and volumetric flow.
+
+    Parameters
+    ----------
+    pipe_id : Id of the pipe
+    pipe_port : Port of the pipe ("In" or "Out")
+    results : Results dictionary from the optimization
+    parameters : Parameters dictionary from the solution
+
+    """
+    heat_flow = results[f"{pipe_id}.Heat{pipe_port}.Heat"]
+    vol_flow = results[f"{pipe_id}.Heat{pipe_port}.Q"]
+    cp = parameters[f"{pipe_id}.cp"]
+    rho = parameters[f"{pipe_id}.rho"]
+    pipe_temp = heat_flow / (cp * rho * vol_flow)
+    return pipe_temp
+
+
+def __get_out_port_temp_profile(solution, asset_name, asset_type, hydraulic_side=None):
     """
     Returns the temperature profile specified (if any) for the carrier assigned to
     the carrier on the out port.
@@ -34,6 +54,11 @@ def __get_out_port_temp_profile(solution, asset_name, asset_type):
         "heat_pipe": ".carrier_id",
         "heat_source": ".T_supply_id",
     }
+    if hydraulic_side:
+        carrier_id_types = {
+            "heat_pump": f".{hydraulic_side}.T_supply_id",
+            "heat_exchanger": f".{hydraulic_side}.T_supply_id",
+        }
     for carrier_id in carriers_ids:
         if carrier_id == string_parameters[f"{asset_name}{carrier_id_types[asset_type]}"]:
             sup_carrier_name = carriers[carrier_id]["name"]
@@ -319,6 +344,15 @@ def heat_to_discharge_test(solution, results, atol=1e-2, rtol=1.0e-4):
             # supply_t = results[f"{supply_id}_temperature"]
             # dt = supply_t - return_t
             supply_t, return_t, dt = _get_component_temperatures(solution, results, d, p)
+            asset_type = (
+                "heat_pump"
+                if d in solution.energy_system_components.get("heat_pump", [])
+                else "heat_exchanger"
+            )
+            temp_profile = __get_out_port_temp_profile(solution, d, asset_type, hydraulic_side=p)
+            if temp_profile is not None:
+                supply_t = temp_profile.values
+                supply_temp_profiles.append(temp_profile.values)
             # dt = solution.parameters(0)[f"{d}.{p}.dT"]
             # supply_t = solution.parameters(0)[f"{d}.{p}.T_supply"]
             # return_t = solution.parameters(0)[f"{d}.{p}.T_return"]
