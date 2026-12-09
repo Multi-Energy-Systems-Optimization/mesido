@@ -1,8 +1,8 @@
 """Tests for the HiGHS solver integration via rtctools-highs.
 
 Verifies:
-1. rtctools_highs registers the pinned HiGHS version (see EXPECTED_HIGHS_VERSION
-   below) rather than the older version bundled with CasADi.
+1. rtctools_highs registers its own HiGHS version (rtctools_highs.__highs_version__)
+   rather than the older version bundled with CasADi.
 2. The Python GIL is released during CasADi solves, enabling concurrent Python
    threads while the solver runs. This requires CasADi to be built with GIL
    release support (see mesido's setup.py / requirements for the pinned version).
@@ -16,13 +16,7 @@ import casadi as ca
 
 import numpy as np
 
-import rtctools_highs  # noqa: F401 — registers the pinned HiGHS plugin with CasADi
-
-# HiGHS version registered by the "rtctools-highs" pin in setup.py. Update this
-# when that pin changes — the upstream release tag encodes the bundled HiGHS
-# version (format: "highs-<HIGHS_VERSION>-casadi-<CASADI_VERSION>", see
-# https://github.com/rtc-tools/rtc-tools-casadi-plugins/tags).
-EXPECTED_HIGHS_VERSION = "1.16.0"
+import rtctools_highs  # registers the HiGHS plugin with CasADi on import
 
 
 def _make_solver(**highs_opts):
@@ -80,8 +74,9 @@ class TestHiGHSVersion:
         log = (tmp_path / "highs.log").read_text()
         match = re.search(r"Running HiGHS (\S+)", log)
         assert match, f"HiGHS version line not found in log:\n{log}"
-        assert match.group(1) == EXPECTED_HIGHS_VERSION, (
-            f"Expected HiGHS {EXPECTED_HIGHS_VERSION} but got {match.group(1)} — "
+        expected = rtctools_highs.__highs_version__
+        assert match.group(1) == expected, (
+            f"Expected HiGHS {expected} but got {match.group(1)} — "
             "the CasADi-bundled HiGHS version may have been loaded instead"
         )
 
