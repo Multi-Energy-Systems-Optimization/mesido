@@ -84,21 +84,21 @@ class TestInsulation(TestCase):
         # Check that only the demand for insulation A has been selected for every time step
         np.testing.assert_allclose(
             1.0,
-            results[f"{demand_f15e_id}__demand_insulation_class_A"],
+            results[f"{demand_f15e_id}__demand_profile_alternative_A"],
             err_msg="The lowest demand (insulation level A) has not been selected for every time"
             " step",
         )
         np.testing.assert_allclose(
             1.0,
-            results[f"{demand_e6b3_id}__demand_insulation_class_A"],
+            results[f"{demand_e6b3_id}__demand_profile_alternative_A"],
             err_msg="The lowest demand (insulation level A) has not been selected for every time"
             " step",
         )
         other_demand_insulation_class = (
-            results[f"{demand_f15e_id}__demand_insulation_class_B"]
-            + results[f"{demand_e6b3_id}__demand_insulation_class_B"]
-            + results[f"{demand_f15e_id}__demand_insulation_class_C"]
-            + results[f"{demand_e6b3_id}__demand_insulation_class_C"]
+            results[f"{demand_f15e_id}__demand_profile_alternative_B"]
+            + results[f"{demand_e6b3_id}__demand_profile_alternative_B"]
+            + results[f"{demand_f15e_id}__demand_profile_alternative_C"]
+            + results[f"{demand_e6b3_id}__demand_profile_alternative_C"]
         )
         np.testing.assert_allclose(
             0.0,
@@ -119,17 +119,17 @@ class TestInsulation(TestCase):
             (tot_dmnd - tot_src), 0.0, err_msg="The heat source is not sufficient"
         )
         # Check that the demand load achieved == (base demand load * insulation level scaling
-        # factor. Insulation level "A" should be active, which is index=0 in the insulation_levels
-        # attributes index
+        # factor. Insulation level "A" should be active, which is index=0 in the
+        # demand_alternative_attributes
         np.testing.assert_allclose(
             heat_problem.base_demand_load(f"{demand_f15e_id}")[0:5]
-            * heat_problem.insulation_levels()["scaling_factor"][0],
+            * heat_problem.demand_alternative_attributes()["scaling_factor"][0],
             results[f"{demand_f15e_id}.Heat_demand"],
             err_msg="The scaled demand value is incorrect: HeatingDemand_f15e.Heat_demand",
         )
         np.testing.assert_allclose(
             heat_problem.base_demand_load(f"{demand_e6b3_id}")[0:5]
-            * heat_problem.insulation_levels()["scaling_factor"][0],
+            * heat_problem.demand_alternative_attributes()["scaling_factor"][0],
             results[f"{demand_e6b3_id}.Heat_demand"],
             err_msg="The scaled demand value is incorrect: HeatingDemand_e6b3.Heat_demand",
         )
@@ -168,13 +168,13 @@ class TestInsulation(TestCase):
         # Check that only the demand for insulation A has been selected for every time step
         np.testing.assert_allclose(
             1.0,
-            results[f"{heating_demand_e6b3_id}__demand_insulation_class_A"],
+            results[f"{heating_demand_e6b3_id}__demand_profile_alternative_A"],
             err_msg="The lowest demand (insulation level A) has not been selected for every time"
             " step",
         )
         other_demand_insulation_class = (
-            abs(results[f"{heating_demand_e6b3_id}__demand_insulation_class_B"])
-            + results[f"{heating_demand_e6b3_id}__demand_insulation_class_C"]
+            abs(results[f"{heating_demand_e6b3_id}__demand_profile_alternative_B"])
+            + results[f"{heating_demand_e6b3_id}__demand_profile_alternative_C"]
         )
 
         np.testing.assert_allclose(
@@ -186,7 +186,7 @@ class TestInsulation(TestCase):
         # Check that insulation level C is active for HeatingDemand_f15e
         np.testing.assert_allclose(
             1.0,
-            results[f"{heating_demand_f15e_id}__demand_insulation_class_C"],
+            results[f"{heating_demand_f15e_id}__demand_profile_alternative_C"],
             err_msg="The lowest demand (insulation level C) has not been selected for every time"
             " step",
         )

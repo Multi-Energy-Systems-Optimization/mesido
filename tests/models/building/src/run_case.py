@@ -1,7 +1,11 @@
-# from mesido.demand_insulation_class import DemandInsulationClass  # still to be used below
+import logging
+
+import esdl
+from mesido.demand_profile_alternative import DemandProfileAlternative  # still to be used below
 from mesido.esdl.esdl_mixin import ESDLMixin
 from mesido.esdl.esdl_parser import ESDLFileParser
 from mesido.techno_economic_mixin import TechnoEconomicMixin
+from mesido.workflows.goals.demand_options_goals import demand_alternatives_goals
 from mesido.workflows.io.write_output import ScenarioOutput
 
 import numpy as np
@@ -13,7 +17,10 @@ from rtctools.optimization.goal_programming_mixin import Goal
 from rtctools.optimization.linearized_order_goal_programming_mixin import (
     LinearizedOrderGoalProgrammingMixin,
 )
-from rtctools.optimization.single_pass_goal_programming_mixin import SinglePassGoalProgrammingMixin
+from rtctools.optimization.single_pass_goal_programming_mixin import (
+    CachingQPSol,
+    SinglePassGoalProgrammingMixin,
+)
 from rtctools.optimization.timeseries import Timeseries
 from rtctools.util import run_optimization_problem
 
@@ -21,14 +28,15 @@ from rtctools.util import run_optimization_problem
 class TargetDemandGoal(Goal):
     priority = 1
 
-    order = 1
+    order = 2
 
     def __init__(self, state: str, target: Timeseries):
         self.state = state
         self.target_min = target
         self.target_max = target
-        self.function_range = (0.0, 2.0 * max(target.values))
-        self.function_nominal = np.median(target.values)
+        max_target_value = max(target.values)
+        self.function_range = (-max_target_value, max(2.0 * max_target_value, 1.0e6))
+        self.function_nominal = max(np.median(target.values), 1.0e6)
 
     def function(self, optimization_problem, ensemble_member):
         return optimization_problem.state(self.state)
@@ -40,10 +48,10 @@ class MinimizeProduction(Goal):
     order = 1
 
     def __init__(self, source):
-        self.target_max = 0.0
-        self.function_range = (0.0, 1e6)
+        # self.target_max = 0.0
+        # self.function_range = (0.0, 15.0e6)
         self.source = source
-        self.function_nominal = 0.5e6
+        self.function_nominal = 5.0e6
 
     def function(self, optimization_problem, ensemble_member):
         return optimization_problem.state(f"{self.source}.Heat_source")
@@ -57,6 +65,19 @@ class SourcePipeBuilding(
     ESDLMixin,
     CollocatedIntegratedOptimizationProblem,
 ):
+
+    def solver_options(self):
+        options = super().solver_options()
+        # Reusing the constraint matrix between priorities to speed up the optimization
+        if not hasattr(self, "_building_qpsol"):
+            self._building_qpsol = CachingQPSol()
+        options["casadi_solver"] = self._building_qpsol
+        return options
+
+    def update_heat_network_settings(self):
+            settings = super().update_heat_network_settings()
+            settings["minimum_velocity"] = 1e-5
+            return settings
 
     def path_goals(self):
         g = super().path_goals().copy()
@@ -76,6 +97,8 @@ class SourcePipeBuilding(
             state = f"{demand}.Cold_demand"
             g.append(TargetDemandGoal(state, target))
 
+        g.extend(demand_alternatives_goals(self))
+
         for s in self.energy_system_components["heat_source"]:
             g.append(MinimizeProduction(s))
 
@@ -84,57 +107,69 @@ class SourcePipeBuilding(
     def energy_system_options(self):
         options = super().energy_system_options()
         options["include_demand_insulation_options"] = True
+        options["neglect_pipe_heat_losses"] = True
         return options
 
-    # Do not delete:
-    # Code under development and might be used when building_parameters are used.
-    # def insulation_levels(self):
-    #     # Potentially use the building_parameters to get a profile.
-    #     # One now has access to the following:
-    #     # - identify in which building a demand asset (demand_id) is located via:
-    #     #   demand_id = self.energy_system_components.get("heat_demand", [])[0]
-    #     #   building_id = self.esdl_assets[demand_id].attributes["containingBuilding"].id
-    #     # - self.building_parameters: can use building id to access measure info per asset
-    #     # - profile via:
-    #     #   self._ESDLMixin__profile_reader._profiles[0][f"{measure_asset_id}.target_heat_demand"]
-    #     attributes = {
-    #         "insulation_level": ["A", "B", "C"],
-    #         # For now the factor values chosen such that value 1.0 is optimal
-    #         "scaling_factor": [1.1, 1.2, 1.0],
-    #         "Tmin_deg": [50, 60, 70],
-    #         "insulation_cost_euro": [5.0e6, 2.0e6, 1.0e6],
-    #     }
+    def demand_alternative_attributes(self, demand_id=None):
+        attributes = {
+            "alternative_id": [],
+            "Tmin_deg": [],
+            "profile_id": [],
+            "insulation_cost_euro": [],
+        }
 
-    #     return attributes
+        # Every measure of the building that contains a demand, and has a HeatingDemand asset, is
+        # an alternative for that demand. The profile of the measure's HeatingDemand asset is the
+        # alternative demand profile (profile_id) and the measure id names the alternative.
+        for dmnd in self.energy_system_components.get("heat_demand", []):
+            if demand_id is not None and dmnd != demand_id:
+                continue
+            # Demands outside a building have no alternatives
+            containing_building = self.esdl_assets[dmnd].attributes.get("containingBuilding")
+            if containing_building is None:
+                continue
+            building_id = containing_building.id
+            containd_measures = self.building_parameters.get(building_id, {}).get(
+                "contained_measure", {}
+            )
+            for msr_id in containd_measures:
+                measure_assets = containd_measures[msr_id].get("measure_assets", {})
+                for measure_asset_id in measure_assets:
+                    if isinstance(measure_assets[measure_asset_id], esdl.HeatingDemand):
+                        attributes["alternative_id"].append(msr_id)
+                        # TODO: Tmin and cost are not yet taken from the ESDL
+                        attributes["Tmin_deg"].append(0)
+                        attributes["profile_id"].append(measure_asset_id)
+                        attributes["insulation_cost_euro"].append(0)
 
-    # Do not delete:
-    # Code under development and might be used when building_parameters are used.
-    # def demand_insulation_classes(self, demand_insulation):
-    #     name_to_id = self.esdl_asset_name_to_id_map
-    #     available_demand_insulation_classes = []
-    #     for ii in range(len(self.insulation_levels()["insulation_level"])):
-    #         available_demand_insulation_classes.append(
-    #             DemandInsulationClass(
-    #                 self.insulation_levels()["insulation_level"][ii],
-    #                 name_to_id["HeatingDemand_1"],
-    #                 self.insulation_levels()["Tmin_deg"][ii],
-    #                 self.insulation_levels()["scaling_factor"][ii],
-    #                 self.insulation_levels()["insulation_cost_euro"][ii],
-    #             )
-    #         )
-    #         # Not working for cold demand yet
-    #         # available_demand_insulation_classes.append(
-    #         #     DemandInsulationClass(
-    #         #         self.insulation_levels()["insulation_level"][ii],
-    #         #         name_to_id["CoolingDemand_1"],
-    #         #         self.insulation_levels()["Tmin_deg"][ii],
-    #         #         self.insulation_levels()["scaling_factor"][ii],
-    #         #         self.insulation_levels()["insulation_cost_euro"][ii],
-    #         #     )
-    #         # )
+        return attributes
 
-    #     return available_demand_insulation_classes
+    def demand_profile_alternatives(self, demand_id):
+        attributes = self.demand_alternative_attributes(demand_id)
+        available_demand_insulation_classes = []
+        for ii in range(len(attributes["alternative_id"])):
+            available_demand_insulation_classes.append(
+                DemandProfileAlternative(
+                    attributes["alternative_id"][ii],
+                    demand_id,
+                    attributes["Tmin_deg"][ii],
+                    investment_cost_euro=attributes["insulation_cost_euro"][ii],
+                    profile_id=attributes["profile_id"][ii],
+                )
+            )
+            # Not working for cold demand yet
+            # available_demand_insulation_classes.append(
+            #     DemandProfileAlternative(
+            #         self.demand_alternative_attributes()["alternative_id"][ii],
+            #         name_to_id["CoolingDemand_1"],
+            #         self.demand_alternative_attributes()["Tmin_deg"][ii],
+            #         self.demand_alternative_attributes()["profile_id"][ii],
+            #         self.demand_alternative_attributes()["insulation_cost_euro"][ii],
+            #     )
+            # )
 
+        return available_demand_insulation_classes
+   
 
 if __name__ == "__main__":
     import time
@@ -143,6 +178,7 @@ if __name__ == "__main__":
     # This is a rough case and still to be used
     solution = run_optimization_problem(
         SourcePipeBuilding,
+        # log_level=logging.DEBUG,
         esdl_file_name="source buildingsink with multiple demand profiles.esdl",
         esdl_parser=ESDLFileParser,
         # Do not delete: to be used in the next step of development -> specify measure asset

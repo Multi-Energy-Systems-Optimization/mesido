@@ -375,6 +375,9 @@ class ESDLMixin(
                     "contained_measure": _build_contained_measure_parameters(measures)
                 }
 
+        # Check if building_parameters is empty
+        if not building_parameters:
+            logger.warning("No building parameters were found.")
         return building_parameters
 
     @property
@@ -382,6 +385,17 @@ class ESDLMixin(
         """Return the cached building parameter lookup."""
 
         return copy.deepcopy(self.__building_parameters)
+
+    def get_profile_values(self, profile_key: str, ensemble_member: int = 0) -> np.ndarray:
+        """
+        Return the values read by the profile reader for a key like
+        "<asset_id>.target_heat_demand".
+
+        Profiles of assets that are not model components (e.g. building measure assets) are only
+        available in the profile reader and not via get_timeseries(), hence this accessor.
+        """
+
+        return np.asarray(self.__profile_reader._profiles[ensemble_member][profile_key])
 
     def pre(self) -> None:
         """
