@@ -1683,7 +1683,9 @@ class HeatPhysicsMixin(
             ensemble_member, "cold_demand"
         )
 
-    def __get_out_port_carrier_temp_profile(self, parameters, asset_name, asset_type, side=None):
+    def __get_out_port_carrier_temp_profile(
+        self, parameters, asset_name, asset_type, hydraulic_side=None
+    ):
         """
         This function finds the carrier lined to the asset's out port and grabs the
         temperature profile assigned to it, if there is one assigned to it.
@@ -1713,9 +1715,10 @@ class HeatPhysicsMixin(
             "cold_demand": ".T_supply_id",
             "heat_pipe": ".carrier_id",
         }
-        if side:
+        if hydraulic_side:
             carrier_id_types = {
-                "heat_four_port": f".{side}.T_supply_id",
+                "heat_pump": f".{hydraulic_side}.T_supply_id",
+                "heat_exchanger": f".{hydraulic_side}.T_supply_id",
             }
         carrier_id = string_parameters[f"{asset_name}{carrier_id_types[asset_type]}"]
         if carrier_id in carriers_ids:
@@ -2650,37 +2653,34 @@ class HeatPhysicsMixin(
         # the secondary side based on the secondary Supply temperature and the heat leaving the
         # primary side based on the primary Return temperature.
 
-        for heat_exchanger in [
+        for asset_id in [
             *self.energy_system_components.get("heat_exchanger", []),
             *self.energy_system_components.get("heat_pump", []),
         ]:
-            cp_prim = parameters[f"{heat_exchanger}.Primary.cp"]
-            rho_prim = parameters[f"{heat_exchanger}.Primary.rho"]
-            cp_sec = parameters[f"{heat_exchanger}.Secondary.cp"]
-            rho_sec = parameters[f"{heat_exchanger}.Secondary.rho"]
-            dt_prim = parameters[f"{heat_exchanger}.Primary.dT"]
-            dt_sec = parameters[f"{heat_exchanger}.Secondary.dT"]
-            discharge_primary = self.state(f"{heat_exchanger}.Primary.HeatIn.Q")
-            discharge_secondary = self.state(f"{heat_exchanger}.Secondary.HeatOut.Q")
-            heat_primary = self.state(f"{heat_exchanger}.Primary_heat")
-            heat_out_prim = self.state(f"{heat_exchanger}.Primary.HeatOut.Heat")
-            heat_in_prim = self.state(f"{heat_exchanger}.Primary.HeatIn.Heat")
-            heat_out_sec = self.state(f"{heat_exchanger}.Secondary.HeatOut.Heat")
-            heat_in_sec = self.state(f"{heat_exchanger}.Secondary.HeatIn.Heat")
+            cp_prim = parameters[f"{asset_id}.Primary.cp"]
+            rho_prim = parameters[f"{asset_id}.Primary.rho"]
+            cp_sec = parameters[f"{asset_id}.Secondary.cp"]
+            rho_sec = parameters[f"{asset_id}.Secondary.rho"]
+            dt_prim = parameters[f"{asset_id}.Primary.dT"]
+            dt_sec = parameters[f"{asset_id}.Secondary.dT"]
+            discharge_primary = self.state(f"{asset_id}.Primary.HeatIn.Q")
+            discharge_secondary = self.state(f"{asset_id}.Secondary.HeatOut.Q")
+            heat_primary = self.state(f"{asset_id}.Primary_heat")
+            heat_out_prim = self.state(f"{asset_id}.Primary.HeatOut.Heat")
+            heat_in_prim = self.state(f"{asset_id}.Primary.HeatIn.Heat")
+            heat_out_sec = self.state(f"{asset_id}.Secondary.HeatOut.Heat")
+            heat_in_sec = self.state(f"{asset_id}.Secondary.HeatIn.Heat")
 
             constraint_nominal = (
-                cp_prim
-                * rho_prim
-                * dt_prim
-                * self.variable_nominal(f"{heat_exchanger}.Primary.HeatIn.Q")
+                cp_prim * rho_prim * dt_prim * self.variable_nominal(f"{asset_id}.Primary.HeatIn.Q")
             )
 
-            sup_carrier_prim = string_parameters[f"{heat_exchanger}.Primary.T_supply_id"]
-            ret_carrier_prim = string_parameters[f"{heat_exchanger}.Primary.T_return_id"]
+            sup_carrier_prim = string_parameters[f"{asset_id}.Primary.T_supply_id"]
+            ret_carrier_prim = string_parameters[f"{asset_id}.Primary.T_return_id"]
             supply_temperatures_prim = self.temperature_regimes(sup_carrier_prim)
             return_temperatures_prim = self.temperature_regimes(ret_carrier_prim)
 
-            big_m = 2.0 * bounds[f"{heat_exchanger}.Primary.HeatOut.Heat"][1]
+            big_m = 2.0 * bounds[f"{asset_id}.Primary.HeatOut.Heat"][1]
 
             def __constraints_temperature_heat_to_discharge_bypass(
                 heat_out, expr, sum_temp_selec, big_m: float, constraint_nominal: float
@@ -2813,7 +2813,7 @@ class HeatPhysicsMixin(
 
             # primary side
             if len(return_temperatures_prim) == 0:
-                return_temperature = parameters[f"{heat_exchanger}.Primary.T_return"]
+                return_temperature = parameters[f"{asset_id}.Primary.T_return"]
                 if len(supply_temperatures_prim) != 0 and hn_settings["heat_exchanger_bypass"]:
                     for sup_temp in supply_temperatures_prim:
                         sup_temperature_is_selected = self.state(f"{sup_carrier_prim}_{sup_temp}")
@@ -2833,7 +2833,7 @@ class HeatPhysicsMixin(
                             )
                         )
                 else:
-                    sup_temp = parameters[f"{heat_exchanger}.Primary.T_supply"]
+                    sup_temp = parameters[f"{asset_id}.Primary.T_supply"]
                     assert sup_temp >= return_temperature
                     constraints.extend(
                         __constraints_temperature_heat_to_discharge_bypass_primary(
@@ -2880,7 +2880,7 @@ class HeatPhysicsMixin(
                             )
 
                     else:
-                        sup_temp = parameters[f"{heat_exchanger}.Primary.T_supply"]
+                        sup_temp = parameters[f"{asset_id}.Primary.T_supply"]
                         constraints.extend(
                             __constraints_temperature_heat_to_discharge_bypass_primary(
                                 sup_temp,
@@ -2898,21 +2898,26 @@ class HeatPhysicsMixin(
                         )
 
             # Secondary side
-            sup_carrier_sec = string_parameters[f"{heat_exchanger}.Secondary.T_supply_id"]
-            ret_carrier_sec = string_parameters[f"{heat_exchanger}.Secondary.T_return_id"]
+            sup_carrier_sec = string_parameters[f"{asset_id}.Secondary.T_supply_id"]
+            ret_carrier_sec = string_parameters[f"{asset_id}.Secondary.T_return_id"]
 
             supply_temperatures_sec = self.temperature_regimes(sup_carrier_sec)
             return_temperatures_sec = self.temperature_regimes(ret_carrier_sec)
-            big_m = 2.0 * bounds[f"{heat_exchanger}.Secondary.HeatOut.Heat"][1]
+            big_m = 2.0 * bounds[f"{asset_id}.Secondary.HeatOut.Heat"][1]
             constraint_nominal = (
-                cp_sec * rho_sec * dt_sec * bounds[f"{heat_exchanger}.Secondary.HeatIn.Q"][1]
+                cp_sec * rho_sec * dt_sec * bounds[f"{asset_id}.Secondary.HeatIn.Q"][1]
+            )
+            asset_type = (
+                "heat_pump"
+                if asset_id in self.energy_system_components.get("heat_pump", [])
+                else "heat_exchanger"
             )
             temp_sec_out_profile, _, _, _ = self.__get_out_port_carrier_temp_profile(
-                parameters, heat_exchanger, "heat_four_port", "Secondary"
+                parameters, asset_id, asset_type, "Secondary"
             )
             if temp_sec_out_profile is None:
                 if len(supply_temperatures_sec) == 0:
-                    supply_temperature = parameters[f"{heat_exchanger}.Secondary.T_supply"]
+                    supply_temperature = parameters[f"{asset_id}.Secondary.T_supply"]
                     if len(return_temperatures_sec) != 0 and hn_settings["heat_exchanger_bypass"]:
                         for ret_temperature in return_temperatures_sec:
                             ret_temperature_is_selected = self.state(
@@ -2934,7 +2939,7 @@ class HeatPhysicsMixin(
                                 )
                             )
                     else:
-                        ret_temperature = parameters[f"{heat_exchanger}.Secondary.T_return"]
+                        ret_temperature = parameters[f"{asset_id}.Secondary.T_return"]
                         assert supply_temperature >= ret_temperature
                         constraints.extend(
                             __constraints_temperature_heat_to_discharge_bypass_secondary(
@@ -2980,7 +2985,7 @@ class HeatPhysicsMixin(
                                     )
                                 )
                         else:
-                            ret_temperature = parameters[f"{heat_exchanger}.Secondary.T_return"]
+                            ret_temperature = parameters[f"{asset_id}.Secondary.T_return"]
                             constraints.extend(
                                 __constraints_temperature_heat_to_discharge_bypass_secondary(
                                     ret_temperature,
@@ -3001,7 +3006,7 @@ class HeatPhysicsMixin(
             # Getting var for disabled constraints
             small_m = 0  # 0W
             tol = 1e-5 * big_m  # W
-            is_disabled = self.state(f"{heat_exchanger}.__disabled")
+            is_disabled = self.state(f"{asset_id}.__disabled")
 
             # Constraints to set the disabled integer, note we only set it for the primary
             # side as the secondary side implicetly follows from the energy balance constraints.
@@ -3017,7 +3022,7 @@ class HeatPhysicsMixin(
                 )
             )
 
-            if heat_exchanger in self.energy_system_components.get("heat_exchanger", []):
+            if asset_id in self.energy_system_components.get("heat_exchanger", []):
                 # Note we don't have to add constraints for the case of no temperature options,
                 # as that check is done in the esdl_heat_model
                 # Check that secondary supply temperature is lower than that of the primary side
@@ -3025,7 +3030,7 @@ class HeatPhysicsMixin(
                     for t_sup_prim in supply_temperatures_prim:
                         sup_prim_t_is_selected = self.state(f"{sup_carrier_prim}_{t_sup_prim}")
                         if len(supply_temperatures_sec) == 0:
-                            t_sup_sec = parameters[f"{heat_exchanger}.Secondary.T_supply"]
+                            t_sup_sec = parameters[f"{asset_id}.Secondary.T_supply"]
                             big_m = 2.0 * t_sup_sec
                             constraints.append(
                                 (
@@ -3061,7 +3066,7 @@ class HeatPhysicsMixin(
                 elif len(supply_temperatures_sec) > 0 and len(supply_temperatures_prim) == 0:
                     for t_sup_sec in supply_temperatures_sec:
                         sup_sec_t_is_selected = self.state(f"{sup_carrier_sec}_{t_sup_sec}")
-                        t_sup_prim = parameters[f"{heat_exchanger}.Primary.T_supply"]
+                        t_sup_prim = parameters[f"{asset_id}.Primary.T_supply"]
                         big_m = 2.0 * t_sup_sec
                         constraints.append(
                             (
@@ -3080,7 +3085,7 @@ class HeatPhysicsMixin(
                     for t_ret_prim in return_temperatures_prim:
                         ret_prim_t_is_selected = self.state(f"{ret_carrier_prim}_{t_ret_prim}")
                         if len(return_temperatures_sec) == 0:
-                            t_ret_sec = parameters[f"{heat_exchanger}.Secondary.T_return"]
+                            t_ret_sec = parameters[f"{asset_id}.Secondary.T_return"]
                             big_m = 2.0 * t_ret_sec
                             constraints.append(
                                 (
@@ -3116,7 +3121,7 @@ class HeatPhysicsMixin(
                 elif len(return_temperatures_sec) > 0 and len(return_temperatures_prim) == 0:
                     for t_ret_sec in return_temperatures_sec:
                         ret_sec_t_is_selected = self.state(f"{ret_carrier_sec}_{t_ret_sec}")
-                        t_ret_prim = parameters[f"{heat_exchanger}.Primary.T_return"]
+                        t_ret_prim = parameters[f"{asset_id}.Primary.T_return"]
                         big_m = 2.0 * t_ret_sec
                         constraints.append(
                             (
@@ -3135,9 +3140,9 @@ class HeatPhysicsMixin(
     def __heat_four_port_heat_to_discharge_variable_temp_constraints(self, ensemble_member: int):
         """
         Adds the same type of constraints to the heat exchanger as
-        __heat_four_port_heat_to_discharge_path_constraints for cases where the selected side out
-         carrier has a prescribed temperature profile. An important difference is that these
-         are conventional constraints, since every timestep will have a specific value.
+        __heat_four_port_heat_to_discharge_path_constraints for cases where the selected
+        hydraulic_side out carrier has a prescribed temperature profile. An important difference
+        is that these are conventional constraints, since every timestep will have a specific value.
 
         Parameters
         ----------
@@ -3145,35 +3150,44 @@ class HeatPhysicsMixin(
         """
         constraints = []
         parameters = self.parameters(ensemble_member)
-        side = "Secondary"
-        for asset in [
+        hydraulic_side = "Secondary"
+        for asset_id in [
             *self.energy_system_components.get("heat_exchanger", []),
             *self.energy_system_components.get("heat_pump", []),
         ]:
+            asset_type = (
+                "heat_pump"
+                if asset_id in self.energy_system_components.get("heat_pump", [])
+                else "heat_exchanger"
+            )
             (
                 temp_out_profile,
                 sup_carrier_name,
                 temp_out_prof_start_idx,
                 temp_out_prof_end_idx,
-            ) = self.__get_out_port_carrier_temp_profile(parameters, asset, "heat_four_port", side)
+            ) = self.__get_out_port_carrier_temp_profile(
+                parameters, asset_id, asset_type, hydraulic_side
+            )
             if (
                 temp_out_profile is not None
             ):  # Case where the out carrier of secondary side has a temp profile assigned to it.
                 # TODO: Cater for the heat exchanger temperature profile of the carrier linked to
                 #  secondary supply when the carrier linked to secondary return has a temperature
                 #  regime and heat_exchanger_bypass is True.
-                heat_nominal = parameters[f"{asset}.{side}.Heat_nominal"]
+                heat_nominal = parameters[f"{asset_id}.{hydraulic_side}.Heat_nominal"]
                 heat_out_vector = self.__state_vector_scaled(
-                    f"{asset}.{side}.HeatOut.Heat", ensemble_member
+                    f"{asset_id}.{hydraulic_side}.HeatOut.Heat", ensemble_member
                 )
-                discharge_vector = self.__state_vector_scaled(f"{asset}.{side}.Q", ensemble_member)
-                cp = parameters[f"{asset}.{side}.cp"]
-                rho = parameters[f"{asset}.{side}.rho"]
+                discharge_vector = self.__state_vector_scaled(
+                    f"{asset_id}.{hydraulic_side}.Q", ensemble_member
+                )
+                cp = parameters[f"{asset_id}.{hydraulic_side}.cp"]
+                rho = parameters[f"{asset_id}.{hydraulic_side}.rho"]
                 temp_out_profile_values = temp_out_profile.values[
                     temp_out_prof_start_idx : temp_out_prof_end_idx + 1
                 ]
                 heat_out_vector_expected = discharge_vector * cp * rho * temp_out_profile_values
-                ret_temperature = parameters[f"{asset}.{side}.T_return"]
+                ret_temperature = parameters[f"{asset_id}.{hydraulic_side}.T_return"]
                 assert np.all(temp_out_profile_values >= ret_temperature)
                 constraints.append(
                     (

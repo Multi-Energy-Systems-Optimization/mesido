@@ -8,27 +8,12 @@ from mesido.util import run_esdl_mesido_optimization
 
 import numpy as np
 
-from utils_tests import demand_matching_test, energy_conservation_test, heat_to_discharge_test
-
-
-def _calculate_pipe_port_temperature(pipe_id: str, pipe_port: str, results: dict, parameters: dict):
-    """
-    Calculate pipe temperature at port (i.e. outlet or inlet ) from heat flow and volumetric flow.
-
-    Parameters
-    ----------
-    pipe_id : Id of the pipe
-    pipe_port : Port of the pipe ("In" or "Out")
-    results : Results dictionary from the optimization
-    parameters : Parameters dictionary from the solution
-
-    """
-    heat_flow_out = results[f"{pipe_id}.Heat{pipe_port}.Heat"]
-    vol_flow = results[f"{pipe_id}.Heat{pipe_port}.Q"]
-    cp = parameters[f"{pipe_id}.cp"]
-    rho = parameters[f"{pipe_id}.rho"]
-    pipe_temp = heat_flow_out / (cp * rho * vol_flow)
-    return pipe_temp
+from utils_tests import (
+    calculate_pipe_port_temperature,
+    demand_matching_test,
+    energy_conservation_test,
+    heat_to_discharge_test,
+)
 
 
 class TestHEX(TestCase):
@@ -388,7 +373,7 @@ class TestHEX(TestCase):
         # heat exchanger at pipe inlet
         pipe_id = name_to_id_map["Pipe_408e"]
         supply_temp_input = heat_problem.get_timeseries("heat2.temperature_profile").values
-        pipe_temp_calculated = _calculate_pipe_port_temperature(pipe_id, "In", results, parameters)
+        pipe_temp_calculated = calculate_pipe_port_temperature(pipe_id, "In", results, parameters)
         np.testing.assert_array_almost_equal(pipe_temp_calculated, supply_temp_input)
 
 
@@ -553,7 +538,7 @@ class TestHP(TestCase):
         # heat pump at pipe inlet
         pipe_id = name_to_id_map["Pipe_408e"]
         supply_temp_input = heat_problem.get_timeseries("heat2.temperature_profile").values
-        pipe_temp_calculated = _calculate_pipe_port_temperature(pipe_id, "In", results, parameters)
+        pipe_temp_calculated = calculate_pipe_port_temperature(pipe_id, "In", results, parameters)
         np.testing.assert_array_almost_equal(pipe_temp_calculated, supply_temp_input)
 
 
