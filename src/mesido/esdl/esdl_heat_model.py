@@ -941,9 +941,7 @@ class AssetToHeatComponent(_AssetToComponentBase):
 
         assert asset.asset_type == "Pipe"
 
-        carrier = asset.in_ports[0].carrier
-        if isinstance(carrier, esdl.esdl.CompoundCarrier):
-            carrier = carrier.carrier[0]
+        carrier = self._get_carrier_at_port(asset.in_ports[0])
 
         if isinstance(carrier, esdl.esdl.GasCommodity):
             return self.convert_gas_pipe(asset)

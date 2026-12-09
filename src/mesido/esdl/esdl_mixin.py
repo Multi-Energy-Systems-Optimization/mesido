@@ -933,9 +933,7 @@ class ESDLMixin(
         esdl_version = self.__energy_system_handler.energy_system.esdlVersion
         if esdl_version is not None and esdl_version >= "v2110":
             for asset in self._esdl_assets.values():
-                carrier = asset.attributes["port"][0].carrier
-                if isinstance(carrier, esdl.esdl.CompoundCarrier):
-                    carrier = carrier.carrier[0]
+                carrier = _AssetToComponentBase._get_carrier_at_port(asset.attributes["port"][0])
                 if asset.asset_type == "Pipe":
                     related = False
                     related_asset = asset.attributes.get("related", False)

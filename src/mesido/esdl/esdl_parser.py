@@ -86,7 +86,6 @@ class BaseESDLParser:
                     self._global_properties["carriers"][x.id] = dict(
                         name=x.name,
                         id=x.id,
-                        carriers=x.carrier,
                         temperature=max(temperatures_options),
                         temperature_options=temperatures_options,
                     )
