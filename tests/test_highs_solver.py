@@ -9,6 +9,8 @@ Verifies:
 """
 
 import re
+import subprocess
+import sys
 import threading
 import time
 
@@ -18,11 +20,22 @@ import numpy as np
 
 import rtctools_highs  # registers the HiGHS plugin with CasADi on import
 
+# Solves a trivial QP, logging to the file given as argv[1].
+_HIGHS_VERSION_SCRIPT = """
+import sys
 
-def _make_solver(**highs_opts):
-    x = ca.MX.sym("x")
-    qp = {"x": x, "f": (x - 1) ** 2, "g": x}
-    return ca.qpsol("s", "highs", qp, {"highs": highs_opts})
+import casadi as ca
+
+import rtctools_highs
+
+x = ca.MX.sym("x")
+qp = {"x": x, "f": (x - 1) ** 2, "g": x}
+solver = ca.qpsol(
+    "s", "highs", qp, {"highs": {"output_flag": True, "log_file": sys.argv[1]}}
+)
+solver(lbx=-10, ubx=10, lbg=0, ubg=2)
+assert solver.stats()["return_status"] == "Optimal"
+"""
 
 
 # Weight-to-value offset for _make_slow_knapsack_solver. A "strongly correlated"
@@ -64,14 +77,19 @@ def _make_slow_knapsack_solver(n_items=40, seed=1):
 
 class TestHiGHSVersion:
     def test_highs_version(self, tmp_path):
-        """The HiGHS version registered by rtctools_highs must match the pinned version."""
-        log_file = str(tmp_path / "highs.log")
-        solver = _make_solver(output_flag=True, log_file=log_file)
-        solver(lbx=-10, ubx=10, lbg=0, ubg=2)
+        """The HiGHS version that runs must match the one rtctools_highs declares."""
+        log_file = tmp_path / "highs.log"
+        # Run in a fresh interpreter: HiGHS 1.16.0 logs its version banner only for the first
+        # solve in a process.
+        proc = subprocess.run(
+            [sys.executable, "-c", _HIGHS_VERSION_SCRIPT, str(log_file)],
+            capture_output=True,
+            encoding="utf-8",
+            errors="replace",
+        )
+        assert proc.returncode == 0, f"HiGHS version script failed:\n{proc.stderr}"
 
-        assert solver.stats()["return_status"] == "Optimal"
-
-        log = (tmp_path / "highs.log").read_text()
+        log = log_file.read_text()
         match = re.search(r"Running HiGHS (\S+)", log)
         assert match, f"HiGHS version line not found in log:\n{log}"
         expected = rtctools_highs.__highs_version__

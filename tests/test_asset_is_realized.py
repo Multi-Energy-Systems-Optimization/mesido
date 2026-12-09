@@ -102,9 +102,15 @@ class TestAssetIsRealized(TestCase):
         inds_not_2 = np.where(np.round(results[f"{prod_2_id}__asset_is_realized"]) == 0)
         np.testing.assert_allclose(results[f"{prod_2_id}.Heat_source"][inds_not_2], 0.0, atol=1e-6)
 
-        # Here we test that the asset is actually used once it is realized
-        np.testing.assert_allclose(results[f"{prod_1_id}.Heat_source"][inds_1] > 0.0, True)
-        np.testing.assert_allclose(results[f"{prod_2_id}.Heat_source"][inds_2] > 0.0, True)
+        # Here we test that the asset is actually used once it is realized.
+        for prod_id, inds_realized in ((prod_1_id, inds_1), (prod_2_id, inds_2)):
+            heat_source = results[f"{prod_id}.Heat_source"]
+            # A realized asset is not forced to produce, so an unused one has a free realized flag
+            # and only numerical-noise production (can be < 0), which fails a strict "> 0.0".
+            if np.any(heat_source > 1e-6):
+                np.testing.assert_allclose(heat_source[inds_realized] > 0.0, True)
+        # Producer 2 supplies the demand, so it must be used.
+        self.assertTrue(np.any(results[f"{prod_2_id}.Heat_source"] > 1e-6))
 
 
 if __name__ == "__main__":

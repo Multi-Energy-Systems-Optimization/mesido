@@ -30,11 +30,11 @@ Operating System :: Unix
 Operating System :: MacOS
 """
 
-if sys.version_info < (3, 10):
-    sys.exit(f"Sorry, Python 3.10 to 3.12 is required. You are using {sys.version_info}")
+if sys.version_info < (3, 11):
+    sys.exit(f"Sorry, Python 3.11 to 3.12 is required. You are using {sys.version_info}")
 
 if sys.version_info >= (3, 13):
-    sys.exit(f"Sorry, Python 3.10 to 3.12 is required. You are using {sys.version_info}")
+    sys.exit(f"Sorry, Python 3.11 to 3.12 is required. You are using {sys.version_info}")
 
 setup(
     name="mesido",

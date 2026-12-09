@@ -278,10 +278,7 @@ class ESDLProfileReader(BaseProfileReader):
         esdl.ProfileReference,
     )
 
-    # Python 3.10 compatible
-    SupportedProfilesType = Union.__getitem__(tuple(supported_profiles))
-    # Do not delete code below. To be used when min Python ver >3.10
-    # SupportedProfilesType = Union[*supported_profiles]
+    SupportedProfilesType = Union[*supported_profiles]
 
     def __init__(
         self,

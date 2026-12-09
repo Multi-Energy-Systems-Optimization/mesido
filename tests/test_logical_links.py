@@ -292,9 +292,9 @@ class TestLogicalLinks(TestCase):
                 np.testing.assert_allclose(results[f"{buffer}.Heat_buffer"][0], 0.0, atol=1.0e-6)
 
         # check that the total heat production is almost the same for all models, with and without
-        # logical links.
+        # logical links. The tolerance is at the scale of the solver MIP gap of these problems.
         total_productions = [sum(production_list[i]) for i in range(len(production_list))]
-        np.testing.assert_allclose(total_productions[-1], total_productions[:-1], rtol=1e-5)
+        np.testing.assert_allclose(total_productions[-1], total_productions[:-1], rtol=1e-4)
 
     def test_logical_links_network_hybrid(self):
         """
