@@ -221,18 +221,11 @@ class ESDLMixin(
         if input_file_name is not None:
             input_file_path = Path(input_folder) / input_file_name
 
-        if read_only_dbase_credentials:  # read from database
-            self.__profile_reader: BaseProfileReader = profile_reader_class(
-                energy_system=self.__energy_system_handler.energy_system,
-                file_path=input_file_path,
-                use_esdl_ranged_contraint=self._ESDLMixin__use_esdl_ranged_constraint,
-            )
-        else:  # read from a file, no database credentials needed
-            self.__profile_reader: BaseProfileReader = profile_reader_class(
-                energy_system=self.__energy_system_handler.energy_system,
-                file_path=input_file_path,
-                use_esdl_ranged_contraint=self._ESDLMixin__use_esdl_ranged_constraint,
-            )
+        self.__profile_reader: BaseProfileReader = profile_reader_class(
+            energy_system=self.__energy_system_handler.energy_system,
+            file_path=input_file_path,
+            use_esdl_ranged_contraint=self._ESDLMixin__use_esdl_ranged_constraint,
+        )
 
         # This way we allow users to adjust the parsed ESDL assets
         assets = self.esdl_assets

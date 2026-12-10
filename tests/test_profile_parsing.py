@@ -3,6 +3,7 @@ import operator
 import os
 import unittest
 import unittest.mock
+from functools import partial
 from pathlib import Path
 from typing import Optional
 
@@ -26,21 +27,26 @@ class MockESDLProfileReader(ESDLProfileReader):
         self,
         energy_system: esdl.EnergySystem,
         file_path: Optional[Path],
-        use_esdl_ranged_contraint: bool,
+        use_esdl_ranged_contraint: bool = False,
+        *,
+        mock_profiles_csv: Path,
     ):
         super().__init__(
-            energy_system,
-            file_path,
+            energy_system=energy_system,
+            file_path=file_path,
             use_esdl_ranged_contraint=use_esdl_ranged_contraint,
         )
-        self._loaded_profiles = pd.read_csv(
-            file_path,
+        self._mock_profiles_csv = mock_profiles_csv
+
+    def _load_profile_timeseries_from_esdl(
+        self, profile: ESDLProfileReader.SupportedProfilesType
+    ) -> pd.Series:
+        profiles = pd.read_csv(
+            self._mock_profiles_csv,
             index_col="DateTime",
             date_parser=lambda x: pd.to_datetime(x).tz_convert(datetime.timezone.utc),
         )
-
-    def _load_profile_timeseries_from_database(self, profile: esdl.InfluxDBProfile) -> pd.Series:
-        return self._loaded_profiles[profile.id]
+        return profiles[profile.id]
 
 
 class TestProfileUpdating(unittest.TestCase):
@@ -261,8 +267,9 @@ class TestProfileLoading(unittest.TestCase):
             model_folder=model_folder,
             input_folder=input_folder,
             esdl_file_name="1a_with_influx_profiles.esdl",
-            profile_reader=MockESDLProfileReader,
-            input_timeseries_file="influx_mock.csv",
+            profile_reader=partial(
+                MockESDLProfileReader, mock_profiles_csv=input_folder / "influx_mock.csv"
+            ),
         )
         problem.pre()
         name_to_id_map = problem.esdl_asset_name_to_id_map
@@ -401,7 +408,7 @@ class TestProfileLoading(unittest.TestCase):
             expected_array, problem.get_timeseries("Hydrogen.price_profile").values
         )
 
-    def test_loading_profile_from_esdl(self):
+    def test_loading_from_influxdb_profile(self):
         """
         This test loads a problem using an ESDL file which has influxDB profiles
         specified, and checks if the profile_parser correctly loads those profiles
@@ -430,6 +437,178 @@ class TestProfileLoading(unittest.TestCase):
                 problem.get_timeseries(f"{asset_id}.maximum_heat_source").values,
                 expected_values * 1e6,
                 atol=1e-2,
+            )
+
+    def test_loading_from_esdl_timeseries_profile(self):
+        """
+        This test loads a problem using an ESDL file which has TimeSeriesProfile profiles
+        specified, and checks if the profile_parser correctly loads those profiles
+        and checks for their correctness against manually.
+
+        Checks:
+            - that the timezone setting is correct
+            - that loading of the demand profiles of the heating demands and
+              maximum heat source profiles of heat carrier work correct.
+        """
+        import models.unit_cases.case_3a.src.run_3a as run_3a
+        from models.unit_cases.case_3a.src.run_3a import HeatProblemESDLProdProfile
+
+        base_folder = Path(run_3a.__file__).resolve().parent.parent
+        model_folder = base_folder / "model"
+        problem = HeatProblemESDLProdProfile(
+            base_folder=base_folder,
+            model_folder=model_folder,
+            esdl_file_name="3a_with_timeseries_profile.esdl",
+            esdl_parser=ESDLFileParser,
+        )
+        problem.pre()
+
+        np.testing.assert_equal(problem.io.reference_datetime.tzinfo, datetime.timezone.utc)
+
+        for asset_id in problem.energy_system_components.get("heat_demand"):
+            np.testing.assert_allclose(
+                problem.get_timeseries(f"{asset_id}.target_heat_demand").values,
+                np.array([0.150, 0.200, 0.250, 0.200, 0.150]) * 1.0e6,
+            )
+
+        for asset_id in problem.energy_system_components.get("heat_source"):
+            np.testing.assert_allclose(
+                problem.get_timeseries(f"{asset_id}.maximum_heat_source").values,
+                np.array([0.500, 0.550, 0.600, 0.550, 0.500]) * 1.0e6,
+            )
+
+    def test_loading_from_datetime_profile(self):
+        """
+        This test loads a problem using an ESDL file which has DateTimeProfile profiles
+        specified, and checks if the profile_parser correctly loads those profiles
+        and checks for their correctness against manually.
+
+        Checks:
+            - that the timezone setting is correct
+            - that loading of the demand profiles of the heating demands and
+              maximum heat source profiles of heat carrier work correct.
+        """
+        import models.unit_cases.case_3a.src.run_3a as run_3a
+        from models.unit_cases.case_3a.src.run_3a import HeatProblemESDLProdProfile
+
+        base_folder = Path(run_3a.__file__).resolve().parent.parent
+        model_folder = base_folder / "model"
+        problem = HeatProblemESDLProdProfile(
+            base_folder=base_folder,
+            model_folder=model_folder,
+            esdl_file_name="3a_with_datetime_profile.esdl",
+            esdl_parser=ESDLFileParser,
+        )
+        problem.pre()
+
+        np.testing.assert_equal(problem.io.reference_datetime.tzinfo, datetime.timezone.utc)
+
+        for asset_id in problem.energy_system_components.get("heat_demand"):
+            np.testing.assert_allclose(
+                problem.get_timeseries(f"{asset_id}.target_heat_demand").values,
+                np.array([0.150, 0.200, 0.250, 0.200, 0.150]) * 1.0e6,
+            )
+
+        for asset_id in problem.energy_system_components.get("heat_source"):
+            np.testing.assert_allclose(
+                problem.get_timeseries(f"{asset_id}.maximum_heat_source").values,
+                np.array([0.500, 0.550, 0.600, 0.550, 0.500]) * 1.0e6,
+            )
+
+    def test_loading_from_datatable_profile(self):
+        """
+        This test loads a problem using an ESDL file which has DataTableProfile profiles
+        specified, and checks if the profile_parser correctly loads those profiles
+        and checks for their correctness against manually. Since the test environment doesn't
+        always have access to a database server, a connection is mocked and profiles are instead
+        loaded from the file "datatable_mock.csv" in the models/unit_cases/case_3a/input folder.
+
+        Checks:
+            - that the timezone setting from the "datatable_mock.csv" is correct
+            - that loading of the demand profiles of the heating demands and
+              maximum heat source profiles of heat carrier work correct.
+        """
+        import models.unit_cases.case_3a.src.run_3a as run_3a
+        from models.unit_cases.case_3a.src.run_3a import HeatProblemESDLProdProfile
+
+        base_folder = Path(run_3a.__file__).resolve().parent.parent
+        model_folder = base_folder / "model"
+        input_folder = base_folder / "input"
+        problem = HeatProblemESDLProdProfile(
+            base_folder=base_folder,
+            model_folder=model_folder,
+            input_folder=input_folder,
+            esdl_file_name="3a_with_datatable_profile.esdl",
+            esdl_parser=ESDLFileParser,
+            profile_reader=partial(
+                MockESDLProfileReader, mock_profiles_csv=input_folder / "datatable_mock.csv"
+            ),
+            input_timeseries_file="datatable_mock.csv",
+        )
+        problem.pre()
+
+        np.testing.assert_equal(problem.io.reference_datetime.tzinfo, datetime.timezone.utc)
+
+        for asset_id in problem.energy_system_components.get("heat_demand"):
+            np.testing.assert_allclose(
+                problem.get_timeseries(f"{asset_id}.target_heat_demand").values,
+                np.array([0.150, 0.200, 0.250, 0.200, 0.150]) * 1.0e6,
+            )
+
+        for asset_id in problem.energy_system_components.get("heat_source"):
+            np.testing.assert_allclose(
+                problem.get_timeseries(f"{asset_id}.maximum_heat_source").values,
+                np.array([0.500, 0.550, 0.600, 0.550, 0.500]) * 1.0e6,
+            )
+
+    def test_loading_from_profile_reference(self):
+        """
+        This test loads a problem using an ESDL file which has a ProfileReference
+        specified, and checks if the profile_parser correctly loads those profiles
+        and checks for their correctness against manually. Note that, ProfileReferences
+        are referring to a TimeSeriesProfile defined in ESDL.
+
+        Checks:
+            - that the timezone setting is correct
+            - that loading of the demand profiles of the heating demands and
+              maximum heat source profiles of heat carrier work correct.
+        """
+        import models.unit_cases.case_3a.src.run_3a as run_3a
+        from models.unit_cases.case_3a.src.run_3a import HeatProblemESDLProdProfile
+
+        base_folder = Path(run_3a.__file__).resolve().parent.parent
+        model_folder = base_folder / "model"
+        problem = HeatProblemESDLProdProfile(
+            base_folder=base_folder,
+            model_folder=model_folder,
+            esdl_file_name="3a_with_profile_reference.esdl",
+            esdl_parser=ESDLFileParser,
+        )
+        problem.pre()
+
+        name_to_id_map = problem.esdl_asset_name_to_id_map
+        res_id = name_to_id_map["ResidualHeatSource_5012"]
+
+        np.testing.assert_equal(problem.io.reference_datetime.tzinfo, datetime.timezone.utc)
+
+        reference_profile = np.array([0.150, 0.200, 0.250, 0.200, 0.150])
+        for asset_id in problem.energy_system_components.get("heat_demand"):
+            np.testing.assert_allclose(
+                problem.get_timeseries(f"{asset_id}.target_heat_demand").values,
+                reference_profile * 1.0e6,
+            )
+
+        # Upper producer profile is referenced to a profile in esdl and scaled with a multiplier
+        constraints = problem.esdl_assets[res_id].attributes["constraint"].items
+        for constraint in constraints:
+            if isinstance(constraint, esdl.ProfileConstraint):
+                multiplier = constraint.maximum.multiplier
+        np.testing.assert_equal(multiplier, 3.0)
+
+        for asset_id in problem.energy_system_components.get("heat_source"):
+            np.testing.assert_allclose(
+                problem.get_timeseries(f"{asset_id}.maximum_heat_source").values,
+                reference_profile * 1.0e6 * multiplier,
             )
 
     def test_loading_profiles_ensemble_members(self):
@@ -491,4 +670,4 @@ if __name__ == "__main__":
     a.test_loading_from_xml()
     a.test_loading_from_csv_with_influx_profiles_given()
     c.test_profile_updating()
-    a.test_loading_profile_from_esdl()
+    a.test_loading_from_influxdb_profile()
