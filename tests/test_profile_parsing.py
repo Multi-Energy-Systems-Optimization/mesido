@@ -586,6 +586,9 @@ class TestProfileLoading(unittest.TestCase):
         )
         problem.pre()
 
+        name_to_id_map = problem.esdl_asset_name_to_id_map
+        res_id = name_to_id_map["ResidualHeatSource_5012"]
+
         np.testing.assert_equal(problem.io.reference_datetime.tzinfo, datetime.timezone.utc)
 
         reference_profile = np.array([0.150, 0.200, 0.250, 0.200, 0.150])
@@ -595,7 +598,13 @@ class TestProfileLoading(unittest.TestCase):
                 reference_profile * 1.0e6,
             )
 
-        multiplier = 3.0  # multiplier of maximum profile
+        # Upper producer profile is referenced to a profile in esdl and scaled with a multiplier
+        constraints = problem.esdl_assets[res_id].attributes["constraint"].items
+        for constraint in constraints:
+            if isinstance(constraint, esdl.ProfileConstraint):
+                multiplier = constraint.maximum.multiplier
+        np.testing.assert_equal(multiplier, 3.0)
+
         for asset_id in problem.energy_system_components.get("heat_source"):
             np.testing.assert_allclose(
                 problem.get_timeseries(f"{asset_id}.maximum_heat_source").values,
