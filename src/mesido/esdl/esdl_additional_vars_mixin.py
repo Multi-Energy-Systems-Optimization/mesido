@@ -114,13 +114,34 @@ class ESDLAdditionalVarsMixin(CollocatedIntegratedOptimizationProblem):
                     self._override_gas_pipe_classes[connected_asset] = new_pcs
 
                 if asset in self.energy_system_components.get("heat_demand", []):
+                    max_demand = bounds[f"{asset}.Heat_demand"][1]
                     try:
-                        max_demand = min(
-                            max(self.get_timeseries(f"{asset}.target_heat_demand").values),
-                            bounds[f"{asset}.Heat_demand"][1],
-                        )
+                        if not self.energy_system_options()["include_demand_alternative_options"]:
+                            max_demand = min(
+                                max_demand,
+                                max(self.get_timeseries(f"{asset}.target_heat_demand").values),
+                            )
+                        else:
+                            alternatives = self.demand_profile_alternatives(asset)
+                            if not alternatives:
+                                raise ValueError(
+                                    "Demand alternative options are enabled, but no alternative "
+                                    f"profiles are defined for {asset}."
+                                )
+                            max_alternative_profiles = max(
+                                max(
+                                    self.get_demand_alternative_profile(
+                                        alternative, ensemble_member
+                                    ).values
+                                )
+                                for ensemble_member in range(self.ensemble_size)
+                                for alternative in alternatives
+                            )
+                            max_demand = min(max_demand, max_alternative_profiles)
+
                     except KeyError:
-                        max_demand = bounds[f"{asset}.Heat_demand"][1]
+                        pass
+
                     is_there_always_mass_flow = False
                     try:
                         if min(self.get_timeseries(f"{asset}.target_heat_demand").values) > 0.0:
