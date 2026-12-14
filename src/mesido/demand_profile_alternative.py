@@ -5,21 +5,18 @@ from typing import Optional
 @dataclass(frozen=True)
 class DemandProfileAlternative:
     """
-    This class defines the properties for an insulation level/standard. The optimizer can
-    select out of a list of insulation levels for each demand. There is a cost associated to
-    changing a demand from its existing insulation level to another insulation level. Once the
-    insulation is installed it will affect the demand profile and thus the amount of energy that is
-    consumed. It will also affect the required temperature at the demand which can have an impact
-    on the feasible network temperature selected. For these reasons this class consists out of the
-    following variables:
+    This class defines one selectable demand profile alternative. Alternatives can represent
+    insulation levels or other changes to a demand profile. The optimizer can select an
+    alternative for each demand. An alternative can scale the demand's existing profile or a
+    separate profile, and can specify its associated investment cost and minimum demand
+    temperature. The class consists of the following variables:
     - alternative_id: Identifier for the alternative (e.g. a measure ID or a configured label)
-    - demand_id: Id of the demand asset to which the insulation level can apply
-    - minimum_temperature_deg: Is the minimum temperature needed at the demand in unit deg.
-    - demand_scaling_factor: A scalar that is used to re-scale the demand profile to represent the
-    demand at that insulation level
-    - investment_cost_euro: Is the amount of cost associated with reaching this insulation level.
-    - profile_id: Optional id (e.g. measure asset id) of the profile to be scaled. If None, the
-    demand profile of demand_id is scaled.
+    - demand_id: ID of the demand asset this alternative applies to
+    - minimum_temperature_deg: Minimum temperature required at the demand, in degrees
+    - demand_scaling_factor: Factor used to scale the selected demand profile
+    - investment_cost_euro: Investment cost associated with this alternative
+    - profile_id: Optional ID of a separate profile to scale. If None, the demand's own profile is
+    scaled.
     """
 
     alternative_id: str
