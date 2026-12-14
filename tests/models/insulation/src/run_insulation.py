@@ -1,5 +1,6 @@
 import esdl
 
+from mesido.esdl.esdl_additional_vars_mixin import ESDLAdditionalVarsMixin
 from mesido.demand_profile_alternative import DemandProfileAlternative
 from mesido.esdl.esdl_mixin import ESDLMixin
 from mesido.esdl.esdl_parser import ESDLFileParser
@@ -84,6 +85,7 @@ class MinimizeSourcesFlowGoal(Goal):
 
 # test 1. selecting the lowest heating demands passed on minimising the source milp production
 class HeatProblem(
+    ESDLAdditionalVarsMixin,
     TechnoEconomicMixin,
     LinearizedOrderGoalProgrammingMixin,
     GoalProgrammingMixin,
@@ -103,7 +105,7 @@ class HeatProblem(
     def energy_system_options(self):
         options = super().energy_system_options()
         options["heat_loss_disconnected_pipe"] = True
-        options["include_demand_insulation_options"] = True
+        options["include_demand_alternative_options"] = True
 
         return options
 
@@ -117,7 +119,7 @@ class HeatProblem(
     def demand_alternative_attributes(self):
         attributes = {
             "alternative_id": ["A", "B", "C"],
-            "scaling_factor": [0.6, 0.9, 1.0],
+            "scaling_factor": [0.6, 0.9, 2.0],  # factor of 2 is specifically chosen for testing
             "Tmin_deg": [50, 60, 70],
             "insulation_cost_euro": [5.0e6, 2.0e6, 1.0e6],
         }
@@ -148,13 +150,21 @@ class HeatProblem(
     def esdl_assets(self):
         assets = super().esdl_assets
 
+        asset = next(a for a in assets.values() if a.name == "Pipe5")
+        asset.attributes["state"] = esdl.AssetStateEnum.OPTIONAL
+        asset = next(a for a in assets.values() if a.name == "Pipe5_ret")
+        asset.attributes["state"] = esdl.AssetStateEnum.OPTIONAL
         asset = next(a for a in assets.values() if a.name == "Pipe6")
         asset.attributes["state"] = esdl.AssetStateEnum.OPTIONAL
         asset = next(a for a in assets.values() if a.name == "Pipe6_ret")
         asset.attributes["state"] = esdl.AssetStateEnum.OPTIONAL
-        asset = next(a for a in assets.values() if a.name == "Pipe5")
+        asset = next(a for a in assets.values() if a.name == "Pipe7")
         asset.attributes["state"] = esdl.AssetStateEnum.OPTIONAL
-        asset = next(a for a in assets.values() if a.name == "Pipe5_ret")
+        asset = next(a for a in assets.values() if a.name == "Pipe7_ret")
+        asset.attributes["state"] = esdl.AssetStateEnum.OPTIONAL
+        asset = next(a for a in assets.values() if a.name == "Pipe8")
+        asset.attributes["state"] = esdl.AssetStateEnum.OPTIONAL
+        asset = next(a for a in assets.values() if a.name == "Pipe8_ret")
         asset.attributes["state"] = esdl.AssetStateEnum.OPTIONAL
         asset = next(a for a in assets.values() if a.name == "Pipe21")
         asset.attributes["state"] = esdl.AssetStateEnum.OPTIONAL
@@ -163,10 +173,6 @@ class HeatProblem(
         asset = next(a for a in assets.values() if a.name == "Pipe22")
         asset.attributes["state"] = esdl.AssetStateEnum.OPTIONAL
         asset = next(a for a in assets.values() if a.name == "Pipe22_ret")
-        asset.attributes["state"] = esdl.AssetStateEnum.OPTIONAL
-        asset = next(a for a in assets.values() if a.name == "Pipe8")
-        asset.attributes["state"] = esdl.AssetStateEnum.OPTIONAL
-        asset = next(a for a in assets.values() if a.name == "Pipe8_ret")
         asset.attributes["state"] = esdl.AssetStateEnum.OPTIONAL
 
         return assets
@@ -196,7 +202,7 @@ class HeatProblemB(
     def energy_system_options(self):
         options = super().energy_system_options()
         options["heat_loss_disconnected_pipe"] = True
-        options["include_demand_insulation_options"] = True
+        options["include_demand_alternative_options"] = True
 
         return options
 

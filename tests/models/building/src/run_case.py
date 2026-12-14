@@ -1,7 +1,7 @@
 import logging
 
 import esdl
-from mesido.demand_profile_alternative import DemandProfileAlternative  # still to be used below
+from mesido.demand_profile_alternative import DemandProfileAlternative
 from mesido.esdl.esdl_mixin import ESDLMixin
 from mesido.esdl.esdl_parser import ESDLFileParser
 from mesido.techno_economic_mixin import TechnoEconomicMixin
@@ -106,7 +106,7 @@ class SourcePipeBuilding(
 
     def energy_system_options(self):
         options = super().energy_system_options()
-        options["include_demand_insulation_options"] = True
+        options["include_demand_alternative_options"] = True
         options["neglect_pipe_heat_losses"] = True
         return options
 

@@ -70,6 +70,12 @@ def adapt_hourly_year_profile_to_day_averaged_with_hourly_peak_day(problem, prob
         - heat_demand_nominal: max demand value found for a specific heating demand
         - cold_demand_nominal: max cold demand value found for a specific cold demand
     """
+    
+    # TODO: Implement profile adaptation for demand alternative options.
+    if problem.energy_system_options()["include_demand_alternative_options"]:
+        raise NotImplementedError(
+            "Profile adaptation does not support demand alternative options."
+        )
 
     # Extract heat and cold demand assets
     heat_demands = problem.energy_system_components.get("heat_demand", [])

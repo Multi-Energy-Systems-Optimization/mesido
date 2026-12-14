@@ -559,7 +559,7 @@ class HeatPhysicsMixin(
         +--------------------------------------+-----------+-----------------------------+
         | ``heat_loss_disconnected_pipe``      | ``bool``  | ``True``                    |
         +--------------------------------------+-----------+-----------------------------+
-        | ``include_demand_insulation_options``| ``bool``  | ``False``                   |
+        | ``include_demand_alternative_options``| ``bool``  | ``False``                   |
         +--------------------------------------+-----------+-----------------------------+
         | ``include_flow_direction_variables`` | ``bool``  | ``False``                   |
         +--------------------------------------+-----------+-----------------------------+
@@ -584,9 +584,10 @@ class HeatPhysicsMixin(
         zero. This can be useful when the insulation properties are unknown.
         Note that other components can still have heat loss, e.g. a buffer.
 
-        The ``include_demand_insulation_options`` options is used, when insulations options per
-        demand is specificied, to include heat demand and supply matching via constraints for all
-        possible insulation options.
+        When multiple demand profile alternatives are defined, the
+        ``include_demand_alternative_options`` option adds a constraint requiring exactly one
+        alternative selector to be active per demand. A demand-alternatives goal matches the
+        selected profile to the demand's ``Heat_demand``.
 
         The ``include_flow_direction_variables`` option decides whether to create binary flow
         direction variables in the optimization problem. These variables are needed in the MILP
@@ -610,7 +611,7 @@ class HeatPhysicsMixin(
         options["maximum_flow_der"] = np.inf
         options["neglect_pipe_heat_losses"] = False
         options["heat_loss_disconnected_pipe"] = True
-        options["include_demand_insulation_options"] = False
+        options["include_demand_alternative_options"] = False
         options["include_ates_temperature_options"] = False
         options["include_ates_yearly_change_option"] = False
         options["heat_storage_charging_variables"] = False
@@ -3757,10 +3758,6 @@ class HeatPhysicsMixin(
                     except KeyError:
                         pass
 
-        # if  self.heat_network_settings["include_demand_insulation_options"]:
-            # constraints.extend(self.__demand_profile_options_ptah_constraints(ensemble_member))
-
-
         return constraints
 
     def constraints(self, ensemble_member):
@@ -3783,7 +3780,7 @@ class HeatPhysicsMixin(
         constraints.extend(self.__heat_loss_variable_constraints(ensemble_member))
         constraints.extend(self.__pipe_rate_heat_change_constraints(ensemble_member))
 
-        if self.energy_system_options()["include_demand_insulation_options"]:
+        if self.energy_system_options()["include_demand_alternative_options"]:
             constraints.extend(self.__demand_profile_alternative_constraints(ensemble_member))
 
         constraints.extend(self.__ates_max_stored_heat_constraints(ensemble_member))

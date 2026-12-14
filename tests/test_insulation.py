@@ -1,6 +1,8 @@
 from pathlib import Path
 from unittest import TestCase
 
+import esdl
+
 from mesido.esdl.esdl_parser import ESDLFileParser
 from mesido.esdl.profile_parser import ProfileReaderFromFile
 from mesido.util import run_esdl_mesido_optimization
@@ -47,6 +49,10 @@ class TestInsulation(TestCase):
         heat production.
 
         Checks:
+        - Check that Pipe7 and Pipe7_ret are optional as required for the demand-based pipe class
+          limit testing
+        - Check that the largest Pipe7 class can carry the maximum alternative demand profile plus
+          the 30% heat-loss allowance
         - That the correct insulation class is selected
         - Check that the other insulation classes are not selected
         - Check that there is sufficient heat.
@@ -78,8 +84,50 @@ class TestInsulation(TestCase):
         hp_cd41_id = name_to_id_map["HeatPump_cd41"]
         storage_bce7_id = name_to_id_map["HeatStorage_bce7"]
 
-        test = TestCase()
-        test.assertTrue(heat_problem.solver_stats["success"], msg="Optimisation did not succeed")
+        np.testing.assert_equal(
+            heat_problem.solver_stats["success"], True, err_msg="Optimisation did not succeed"
+        )
+
+        for pipe_name in ("Pipe7", "Pipe7_ret"):
+            pipe_id = heat_problem.esdl_asset_name_to_id_map[pipe_name]
+            np.testing.assert_equal(
+                heat_problem.esdl_assets[pipe_id].attributes["state"], esdl.AssetStateEnum.OPTIONAL
+            )
+
+        # Check that the largest available pipe class is sufficient for the max alternative demand
+        # profile + 30% as expected
+        pipe7_id = name_to_id_map["Pipe7"]
+        pipe7_classes = heat_problem.pipe_classes(pipe7_id)
+        max_alternative_demand = max(
+            np.max(
+                heat_problem.get_demand_alternative_profile(alternative, ensemble_member).values
+            )
+            for ensemble_member in range(heat_problem.ensemble_size)
+            for alternative in heat_problem.demand_profile_alternatives(demand_f15e_id)
+        )
+        demand_upper_bound = heat_problem.bounds()[f"{demand_f15e_id}.Heat_demand"][1]
+        required_heat_power = min(max_alternative_demand, demand_upper_bound) * 1.3
+        max_target_heat_demand = np.max(
+            heat_problem.get_timeseries(f"{demand_f15e_id}.target_heat_demand").values
+        )  # value from profile assigned to the actual heat demand asset
+        np.testing.assert_array_less(
+            max_target_heat_demand, max_alternative_demand
+        )  # ensure that the alternative profile value is unqiue
+        demand_parameters = heat_problem.parameters(0)
+        available_heat_powers = [
+            pipe_class.maximum_discharge
+            * demand_parameters[f"{demand_f15e_id}.cp"]
+            * demand_parameters[f"{demand_f15e_id}.rho"]
+            * (
+                demand_parameters[f"{demand_f15e_id}.T_supply"]
+                - demand_parameters[f"{demand_f15e_id}.T_return"]
+            )
+            for pipe_class in pipe7_classes
+        ]
+        np.testing.assert_array_less(
+            required_heat_power,
+            available_heat_powers[-1],
+        )
 
         # Check that only the demand for insulation A has been selected for every time step
         np.testing.assert_allclose(
@@ -221,6 +269,7 @@ if __name__ == "__main__":
 
     start_time = time.time()
     a = TestInsulation()
+    a.test_insulation_options_require_alternatives()
     a.test_insulation_heatdemand()
     a.test_insulation_heatdemand_b()
     print("Execution time: " + time.strftime("%M:%S", time.gmtime(time.time() - start_time)))
