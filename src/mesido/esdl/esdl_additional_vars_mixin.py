@@ -138,7 +138,7 @@ class ESDLAdditionalVarsMixin(CollocatedIntegratedOptimizationProblem):
                                 for alternative in alternatives
                             )
                             max_demand = min(max_demand, max_alternative_profiles)
-                            
+
                     except KeyError:
                         pass
 

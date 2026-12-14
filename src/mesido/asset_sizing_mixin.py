@@ -1005,7 +1005,9 @@ class AssetSizingMixin(BaseComponentTypeMixin, CollocatedIntegratedOptimizationP
         """
         return self.__gas_pipe_topo_pipe_class_result[pipe]
 
-    def get_optimized_deman_insulation_class(self, demand_insulation: str) -> DemandProfileAlternative:
+    def get_optimized_deman_insulation_class(
+        self, demand_insulation: str
+    ) -> DemandProfileAlternative:
         """
         Return the optimized demand_insulation class for a specific pipe. If no
         optimized demand insulation class is available (yet), a `KeyError` is returned.

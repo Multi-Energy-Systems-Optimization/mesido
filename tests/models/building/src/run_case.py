@@ -75,9 +75,9 @@ class SourcePipeBuilding(
         return options
 
     def update_heat_network_settings(self):
-            settings = super().update_heat_network_settings()
-            settings["minimum_velocity"] = 1e-5
-            return settings
+        settings = super().update_heat_network_settings()
+        settings["minimum_velocity"] = 1e-5
+        return settings
 
     def path_goals(self):
         g = super().path_goals().copy()
@@ -169,7 +169,7 @@ class SourcePipeBuilding(
             # )
 
         return available_demand_insulation_classes
-   
+
 
 if __name__ == "__main__":
     import time

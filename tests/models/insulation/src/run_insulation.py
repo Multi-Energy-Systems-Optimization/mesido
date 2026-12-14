@@ -33,10 +33,7 @@ class TargetHeatGoal(Goal):
         self.profiles = profiles
         self.profile_bools = profile_bools
 
-        max_profile = max(
-            np.max(np.abs(profile.values))
-            for profile in profiles
-        )
+        max_profile = max(np.max(np.abs(profile.values)) for profile in profiles)
         self.function_range = (-max_profile, max_profile)
         self.function_nominal = max(max_profile, 1.0)
 
@@ -44,7 +41,7 @@ class TargetHeatGoal(Goal):
         y = optimization_problem.state(self.state)
 
         selected_target = 0.0
-           
+
         for profile, selector_name in zip(self.profiles, self.profile_bools):
             is_insulation_active_var = optimization_problem.state(selector_name)
             selected_target += ca.times(
@@ -52,8 +49,7 @@ class TargetHeatGoal(Goal):
                 is_insulation_active_var,
             )
 
-        # y - x_t*b_t
-        return y - selected_target 
+        return y - selected_target
 
 
 class MinimizeSourcesHeatGoal(Goal):

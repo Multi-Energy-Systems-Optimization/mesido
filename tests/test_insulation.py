@@ -99,9 +99,7 @@ class TestInsulation(TestCase):
         pipe7_id = name_to_id_map["Pipe7"]
         pipe7_classes = heat_problem.pipe_classes(pipe7_id)
         max_alternative_demand = max(
-            np.max(
-                heat_problem.get_demand_alternative_profile(alternative, ensemble_member).values
-            )
+            np.max(heat_problem.get_demand_alternative_profile(alternative, ensemble_member).values)
             for ensemble_member in range(heat_problem.ensemble_size)
             for alternative in heat_problem.demand_profile_alternatives(demand_f15e_id)
         )

@@ -486,17 +486,14 @@ class HeatPhysicsMixin(
                     continue
 
                 alternative_var_name = (
-                    f"{demand_id}__demand_profile_alternative_"
-                    f"{alternative.alternative_id}"
+                    f"{demand_id}__demand_profile_alternative_" f"{alternative.alternative_id}"
                 )
                 if alternative_var_name in (
                     self.__demand_profile_alternative_map[demand_id].values()
                 ):
                     raise Exception(f"Resolve duplicate profile alternative: {alternative}.")
 
-                self.__demand_profile_alternative_map[demand_id][alternative] = (
-                    alternative_var_name
-                )
+                self.__demand_profile_alternative_map[demand_id][alternative] = alternative_var_name
                 self.__demand_profile_alternative_var[alternative_var_name] = ca.MX.sym(
                     alternative_var_name
                 )
@@ -633,9 +630,7 @@ class HeatPhysicsMixin(
         return []
 
     @property
-    def demand_profile_alternative_map(self) -> Dict[
-        str, Dict[DemandProfileAlternative, str]
-    ]:
+    def demand_profile_alternative_map(self) -> Dict[str, Dict[DemandProfileAlternative, str]]:
         """
         Per-demand alternatives mapped to the names of their binary selection variables.
         """
@@ -670,7 +665,9 @@ class HeatPhysicsMixin(
                 )
         return inputs
 
-    def get_optimized_deman_insulation_class(self, demand_insulation: str) -> DemandProfileAlternative:
+    def get_optimized_deman_insulation_class(
+        self, demand_insulation: str
+    ) -> DemandProfileAlternative:
         """
         Return the optimized demand_insulation class for a specific pipe. If no
         optimized demand insulation class is available (yet), a `KeyError` is returned.
@@ -945,7 +942,7 @@ class HeatPhysicsMixin(
             constraints.append((ca.sum1(ca.vertcat(*selectors)), 1.0, 1.0))
 
         return constraints
-    
+
     def __pipe_rate_heat_change_constraints(self, ensemble_member):
         """
         To avoid sudden change in heat from a timestep to the next,

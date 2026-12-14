@@ -3,6 +3,7 @@ from typing import Optional
 
 from rtctools.optimization.timeseries import Timeseries
 
+
 @dataclass(frozen=True)
 class DemandProfileAlternative:
     """
