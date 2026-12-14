@@ -228,7 +228,6 @@ class TestHEX(TestCase):
             def energy_system_options(self):
                 options = super().energy_system_options()
                 options["neglect_pipe_heat_losses"] = False
-
                 return options
 
             def update_heat_network_settings(self):
@@ -320,6 +319,83 @@ class TestHEX(TestCase):
         np.testing.assert_allclose(temp_prod, 60.0)
         np.testing.assert_allclose(temp_hex, 60.0)
         np.testing.assert_allclose(temp_hex, temp_prod)
+
+    def test_heat_exchanger_with_warm_temperature_profile_bypass_secondary(self):
+        """
+        This test is to check the basic physics of a network that includes heat demand,
+        heat source and heat exchanger. The warm carrier in the secondary side of the heat
+        exchanger has a time varying temperature profile and the pipe heat losses are neglected.
+        The aim is to verify that the heat exchanger is bypassed at the time instances when the
+        secondary side return temperatures are greater than and equal to the secondary side supply
+        temperature profile values.
+
+        Checks:
+        1. energy conservation in the network
+        2. heat to discharge
+        3. the temperature at the inlet of the warm-carrier pipe connected to the heat exchanger
+           matches the temperature profile specified in the input csv file
+        4. the heat exchanger is bypassed at time steps when return_t >= supply_temp_input
+        5. the heat demand is not matched when the heat exchanger is bypassed
+        """
+        import models.heat_exchange.src.run_heat_exchanger as run_heat_exchanger
+        from models.heat_exchange.src.run_heat_exchanger import (
+            HeatProblem,
+        )
+
+        base_folder = Path(run_heat_exchanger.__file__).resolve().parent.parent
+
+        class HeatProblemNoHeatLoss(HeatProblem):
+
+            def energy_system_options(self):
+                options = super().energy_system_options()
+                options["neglect_pipe_heat_losses"] = True
+
+                return options
+
+            def update_heat_network_settings(self):
+                settings = super().update_heat_network_settings()
+                settings["heat_exchanger_bypass"] = True
+                return settings
+
+        heat_problem = run_esdl_mesido_optimization(
+            HeatProblemNoHeatLoss,
+            base_folder=base_folder,
+            esdl_file_name="heatexchanger_source_demand.esdl",
+            esdl_parser=ESDLFileParser,
+            profile_reader=ProfileReaderFromFile,
+            input_timeseries_file="timeseries_with_warm_temp_profile.csv",
+        )
+        results = heat_problem.extract_results()
+        parameters = heat_problem.parameters(0)
+        name_to_id_map = heat_problem.esdl_asset_name_to_id_map
+
+        energy_conservation_test(heat_problem, results)
+        heat_to_discharge_test(heat_problem, results)
+
+        # Check the supply temperature profile of the pipe linked to secondary side of
+        # heat exchanger at pipe inlet
+        pipe_id = name_to_id_map["Pipe_408e"]
+        supply_temp_input = heat_problem.get_timeseries("heat2.temperature_profile").values
+        pipe_temp_calculated = calculate_pipe_port_temperature(pipe_id, "In", results, parameters)
+        flow_mask = np.abs(results[f"{pipe_id}.Q"]) > 1e-9
+        np.testing.assert_array_almost_equal(
+            pipe_temp_calculated[flow_mask],
+            supply_temp_input[flow_mask],
+        )
+
+        # Check that heat exchanger is bypassed at the time steps when secondary return
+        # temperature is larger than and equal to the secondary supply temperature
+        hex_id = name_to_id_map["HeatExchange_39ed"]
+        return_t = parameters[f"{hex_id}.Secondary.T_return"]
+        bypass_mask = return_t >= supply_temp_input
+        np.testing.assert_equal(flow_mask, ~bypass_mask)
+
+        # Check that heat demand is not met only at timesteps when the heat exchanger is bypassed
+        for d in heat_problem.energy_system_components.get("heat_demand", []):
+            target = heat_problem.get_timeseries(f"{d}.target_heat_demand").values
+            delivered = results[f"{d}.Heat_demand"]
+            np.testing.assert_allclose(delivered[bypass_mask],0.0)
+            np.testing.assert_allclose(target[~bypass_mask], delivered[~bypass_mask])
 
 
 class TestHP(TestCase):
@@ -459,7 +535,6 @@ class TestHP(TestCase):
             def energy_system_options(self):
                 options = super().energy_system_options()
                 options["neglect_pipe_heat_losses"] = True
-
                 return options
 
         heat_problem = run_esdl_mesido_optimization(

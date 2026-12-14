@@ -353,6 +353,7 @@ def heat_to_discharge_test(solution, results, atol=1e-2, rtol=1.0e-4):
             if temp_profile is not None:
                 supply_t = temp_profile.values
                 supply_temp_profiles.append(temp_profile.values)
+                dt = supply_t - return_t
             # dt = solution.parameters(0)[f"{d}.{p}.dT"]
             # supply_t = solution.parameters(0)[f"{d}.{p}.T_supply"]
             # return_t = solution.parameters(0)[f"{d}.{p}.T_return"]

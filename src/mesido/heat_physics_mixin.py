@@ -1567,11 +1567,12 @@ class HeatPhysicsMixin(
         Parameters
         ----------
         ensemble_member : The ensemble member index.
-        asset_type : The asset type (e.g., "heat_source", "cold_demand").
+        asset_type : The asset type (e.g., "heat_source", "cold_demand", "heatexchanger").
         hydraulic_side : Optional hydraulic side (e.g., "Primary", "Secondary").
         """
         constraints = []
         parameters = self.parameters(ensemble_member)
+        hn_settings = self.heat_network_settings
         for asset in self.energy_system_components.get(asset_type, []):
             temp_out_profile, sup_carrier_name, temp_out_prof_start_idx, temp_out_prof_end_idx = (
                 self.__get_out_port_carrier_temp_profile(
@@ -1594,7 +1595,22 @@ class HeatPhysicsMixin(
                 ]
                 heat_out_vector_expected = discharge_vector * cp * rho * temp_out_profile_values
                 ret_temperature = parameters[f"{asset_prefix}.T_return"]
-                assert np.all(temp_out_profile_values >= ret_temperature)
+                if asset_type == "heat_exchanger" and hn_settings["heat_exchanger_bypass"]:
+                    # For HEX secondary side outport with a temperature profile, bypass only on
+                    # timesteps where secondary outlet tempreature is below/equal secondary inlet
+                    # temperature.
+                    bypass_bool = temp_out_profile_values <= ret_temperature
+                    if np.any(bypass_bool):
+                        heat_in_vector = self.__state_vector_scaled(
+                            f"{asset_prefix}.HeatIn.Heat", ensemble_member
+                        )
+                        expected_terms = [
+                            heat_in_vector[i] if bypass_bool[i] else heat_out_vector_expected[i]
+                            for i in range(len(bypass_bool))
+                        ]
+                        heat_out_vector_expected = ca.vertcat(*expected_terms)
+                else:
+                    assert np.all(temp_out_profile_values >= ret_temperature)
                 constraints.append(
                     (
                         (heat_out_vector - heat_out_vector_expected) / heat_nominal,
@@ -3155,12 +3171,15 @@ class HeatPhysicsMixin(
         # TODO: Cater for the heat exchanger temperature profile of the carrier linked to
         #  secondary supply when the carrier linked to secondary return has a temperature
         #  regime and heat_exchanger_bypass is True.
-        constraints = self.__base_heat_to_discharge_variable_temp_constraints(
-            ensemble_member, "heat_exchanger", hydraulic_side="Secondary"
-        )
+        constraints = []
         constraints.extend(
             self.__base_heat_to_discharge_variable_temp_constraints(
                 ensemble_member, "heat_pump", hydraulic_side="Secondary"
+            )
+        )
+        constraints.extend(
+            self.__base_heat_to_discharge_variable_temp_constraints(
+                ensemble_member, "heat_exchanger", hydraulic_side="Secondary"
             )
         )
         return constraints
