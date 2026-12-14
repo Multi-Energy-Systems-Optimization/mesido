@@ -331,10 +331,11 @@ def heat_to_discharge_test(solution, results, atol=1e-2, rtol=1.0e-4):
             )
         )
 
-    for d in [
-        *solution.energy_system_components.get("heat_exchanger", []),
-        *solution.energy_system_components.get("heat_pump", []),
-    ]:
+    for asset_type, d in (
+        (asset_type_, asset_id_)
+        for asset_type_ in ("heat_exchanger", "heat_pump")
+        for asset_id_ in solution.energy_system_components.get(asset_type_, [])
+    ):
         for p in ["Primary", "Secondary"]:
             cp = solution.parameters(0)[f"{d}.{p}.cp"]
             rho = solution.parameters(0)[f"{d}.{p}.rho"]
@@ -344,11 +345,6 @@ def heat_to_discharge_test(solution, results, atol=1e-2, rtol=1.0e-4):
             # supply_t = results[f"{supply_id}_temperature"]
             # dt = supply_t - return_t
             supply_t, return_t, dt = _get_component_temperatures(solution, results, d, p)
-            asset_type = (
-                "heat_pump"
-                if d in solution.energy_system_components.get("heat_pump", [])
-                else "heat_exchanger"
-            )
             temp_profile = __get_out_port_temp_profile(solution, d, asset_type, hydraulic_side=p)
             if temp_profile is not None:
                 supply_t = temp_profile.values

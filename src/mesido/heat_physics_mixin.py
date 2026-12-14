@@ -1567,7 +1567,7 @@ class HeatPhysicsMixin(
         Parameters
         ----------
         ensemble_member : The ensemble member index.
-        asset_type : The asset type (e.g., "heat_source", "cold_demand", "heatexchanger").
+        asset_type : Asset type (e.g., "heat_source", "cold_demand", "heatexchanger", "heatpump").
         hydraulic_side : Optional hydraulic side (e.g., "Primary", "Secondary").
         """
         constraints = []
@@ -2673,10 +2673,11 @@ class HeatPhysicsMixin(
         # the secondary side based on the secondary Supply temperature and the heat leaving the
         # primary side based on the primary Return temperature.
 
-        for asset_id in [
-            *self.energy_system_components.get("heat_exchanger", []),
-            *self.energy_system_components.get("heat_pump", []),
-        ]:
+        for asset_type, asset_id in (
+            (asset_type_, asset_id_)
+            for asset_type_ in ("heat_exchanger", "heat_pump")
+            for asset_id_ in self.energy_system_components.get(asset_type_, [])
+        ):
             cp_prim = parameters[f"{asset_id}.Primary.cp"]
             rho_prim = parameters[f"{asset_id}.Primary.rho"]
             cp_sec = parameters[f"{asset_id}.Secondary.cp"]
@@ -2926,11 +2927,6 @@ class HeatPhysicsMixin(
             big_m = 2.0 * bounds[f"{asset_id}.Secondary.HeatOut.Heat"][1]
             constraint_nominal = (
                 cp_sec * rho_sec * dt_sec * bounds[f"{asset_id}.Secondary.HeatIn.Q"][1]
-            )
-            asset_type = (
-                "heat_pump"
-                if asset_id in self.energy_system_components.get("heat_pump", [])
-                else "heat_exchanger"
             )
             temp_sec_out_profile, _, _, _ = self.__get_out_port_carrier_temp_profile(
                 parameters, asset_id, asset_type, "Secondary"

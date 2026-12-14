@@ -334,7 +334,7 @@ class TestHEX(TestCase):
         2. heat to discharge
         3. the temperature at the inlet of the warm-carrier pipe connected to the heat exchanger
            matches the temperature profile specified in the input csv file
-        4. the heat exchanger is bypassed at time steps when return_t >= supply_temp_input
+        4. the heat exchanger is bypassed at 2 time steps when return_t >= supply_temp_input
         5. the heat demand is not matched when the heat exchanger is bypassed
         """
         import models.heat_exchange.src.run_heat_exchanger as run_heat_exchanger
@@ -369,12 +369,15 @@ class TestHEX(TestCase):
         parameters = heat_problem.parameters(0)
         name_to_id_map = heat_problem.esdl_asset_name_to_id_map
 
+        pipe_id = name_to_id_map["Pipe_408e"]
+        hex_id = name_to_id_map["HeatExchange_39ed"]
+        demand_id = name_to_id_map["HeatingDemand_18aa"]
+
         energy_conservation_test(heat_problem, results)
         heat_to_discharge_test(heat_problem, results)
 
         # Check the supply temperature profile of the pipe linked to secondary side of
         # heat exchanger at pipe inlet
-        pipe_id = name_to_id_map["Pipe_408e"]
         supply_temp_input = heat_problem.get_timeseries("heat2.temperature_profile").values
         pipe_temp_calculated = calculate_pipe_port_temperature(pipe_id, "In", results, parameters)
         flow_mask = np.abs(results[f"{pipe_id}.Q"]) > 1e-9
@@ -383,19 +386,18 @@ class TestHEX(TestCase):
             supply_temp_input[flow_mask],
         )
 
-        # Check that heat exchanger is bypassed at the time steps when secondary return
+        # Check that heat exchanger is bypassed at 2 time steps when secondary return
         # temperature is larger than and equal to the secondary supply temperature
-        hex_id = name_to_id_map["HeatExchange_39ed"]
         return_t = parameters[f"{hex_id}.Secondary.T_return"]
         bypass_mask = return_t >= supply_temp_input
+        np.testing.assert_equal(sum(bypass_mask), 2)
         np.testing.assert_equal(flow_mask, ~bypass_mask)
 
         # Check that heat demand is not met only at timesteps when the heat exchanger is bypassed
-        for d in heat_problem.energy_system_components.get("heat_demand", []):
-            target = heat_problem.get_timeseries(f"{d}.target_heat_demand").values
-            delivered = results[f"{d}.Heat_demand"]
-            np.testing.assert_allclose(delivered[bypass_mask],0.0)
-            np.testing.assert_allclose(target[~bypass_mask], delivered[~bypass_mask])
+        target = heat_problem.get_timeseries(f"{demand_id}.target_heat_demand").values
+        delivered = results[f"{demand_id}.Heat_demand"]
+        np.testing.assert_allclose(delivered[bypass_mask], 0.0)
+        np.testing.assert_allclose(target[~bypass_mask], delivered[~bypass_mask])
 
 
 class TestHP(TestCase):
