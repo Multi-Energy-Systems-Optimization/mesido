@@ -146,8 +146,10 @@ No asset-specific constraints are currently defined for the water-to-water heat 
 
 Assumptions
 ^^^^^^^^^^^
-* The primary side of the heat pump must be connected to a hydraulic network with a lower supply temperature than the secondary side. The asset-specific physics still needs to be added to the documentation, but the primary side behaves similarly to a demand asset, as described in the :ref:`heat_physics_demand` section.
-* The secondary side of the heat pump must be connected to a hydraulic network with a higher supply temperature than the primary side. The asset-specific physics still needs to be added to the documentation, but the secondary side behaves similarly to a source asset, as described in the :ref:`heat_physics_source` section.
+* The primary side of the heat pump must be connected to a hydraulic network with a lower supply temperature than the secondary side.
+* The primary side behaves similarly to a demand asset, as described in the :ref:`heat_physics_demand` section.
+* The secondary side of the heat pump must be connected to a hydraulic network with a higher supply temperature than the primary side.
+* The secondary side behaves similarly to a source asset, as described in the :ref:`heat_physics_source` section.
 * The heat pump's coefficient of performance (COP) is assumed to be constant over time. Where
   :math:`COP = \frac{\dot{Q}_{Sec}}{P_{consumed}}` and :math:`\dot{Q}_{Prim} + \dot{P}_{consumed} = \dot{Q}_{Sec}`.
 * The effect of outdoor air temperature variations on the COP is not currently taken into account.

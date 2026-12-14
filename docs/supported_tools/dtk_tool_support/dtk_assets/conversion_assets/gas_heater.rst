@@ -59,8 +59,6 @@ front end and their interpretation and use by the optimizer.
      - Efficiency
      - The efficiency of the conversion of commodity to the heat.
 
-       Heat loss in the asset = Efficiency - 1.0.
-
        (default=1.0, min=0.0, max=1.0).
      - \-
      - Optional
@@ -133,4 +131,4 @@ Assumptions
 ^^^^^^^^^^^
 * Natural gas is assumed to be the fuel source.
 * The gas heater operates with a constant efficiency over time, defined as the ratio of thermal power output to gas power input.
-* The asset-specific physics still needs to be added to the documentation, but the it behaves similarly to a source asset, as described in the :ref:`heat_physics_source` section.
+* This asset behaves similarly to a source asset, as described in the :ref:`heat_physics_source` section.

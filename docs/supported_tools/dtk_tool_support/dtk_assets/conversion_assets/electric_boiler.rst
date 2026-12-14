@@ -59,8 +59,6 @@ front end and their interpretation and use by the optimizer.
      - Efficiency
      - The efficiency of the conversion of commodity to the heat.
 
-       Heat loss in the asset = Efficiency - 1.0.
-
        (default=1.0, min=0.0, max=1.0).
      - \-
      - Optional

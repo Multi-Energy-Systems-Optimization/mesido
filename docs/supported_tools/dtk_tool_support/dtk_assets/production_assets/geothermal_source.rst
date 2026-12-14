@@ -125,15 +125,8 @@ the `ESDL Energy Data Repository (EDR) <https://edr.hesi.energy/>`_.
 
 Constraints
 ^^^^^^^^^^^
-Profile constraints:
+No asset-specific constraints are currently defined for the heat exchanger.
 
-* Profile constraints includes a profile that defines the maximum heat production over time. The profile is defined as a time series of values that represent the maximum heat production at each time step.
-* If a profile constraint is defined while State attribute of geothermal source is set to "OPTIONAL", the optimizer will scale the profile given in the profile constraint with Power attribute value so that the heat power produced by single doublet of the asset does not exceed the scaled profile at any given time step.
-* If a profile constraint is defined while State attribute of geothermal source is set as "ENABLED", the optimizer will ensure that the resulting heat power produced by single doublet of the asset does not exceed the profile defined in the profile constraint at any given time step.
-
-Range constraints:
-
-* UPCOMING: Range constraints are not yet implemented for the geothermal source asset.
 
 Assumptions
 ^^^^^^^^^^^

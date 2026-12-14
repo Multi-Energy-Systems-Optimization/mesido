@@ -46,8 +46,6 @@ front end and their interpretation and use by the optimizer.
      - The efficiency of the heat exchanger in terms of how much heat on the
        primary side gets transferred to the secondary side.
 
-       Heat loss in the exchanger = Efficiency - 1.0.
-
        (default=1.0, min=0.0, max=1.0).
      - \-
      - Optional
@@ -136,6 +134,6 @@ Assumptions
 * The heat exchanger operates at a constant efficiency over time, defined as the ratio of secondary
   heat output to primary heat input.
 * The primary side of the heat exchange must be connected to a hydraulic network with a lower supply temperature than the secondary side.
-  The asset-specific physics still needs to be added to the documentation, but the primary side behaves similarly to a demand asset, as described in the :ref:`heat_physics_demand` section.
+* The primary side behaves similarly to a demand asset, as described in the :ref:`heat_physics_demand` section.
 * The secondary side of the heat exchange must be connected to a hydraulic network with a higher supply temperature than the primary side.
-  The asset-specific physics still needs to be added to the documentation, but the secondary side behaves similarly to a source asset, as described in the :ref:`heat_physics_source` section.
+* The secondary side behaves similarly to a source asset, as described in the :ref:`heat_physics_source` section.

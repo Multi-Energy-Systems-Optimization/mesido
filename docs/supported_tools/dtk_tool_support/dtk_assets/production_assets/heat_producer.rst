@@ -124,10 +124,6 @@ Profile constraints:
 * For an ENABLED heat producer, the optimizer enforces the specified profile as the maximum heat
   production at each time step.
 
-Range constraints:
-
-* UPCOMING: Range constraints are not yet implemented for heat producer asset.
-
 Assumptions
 ^^^^^^^^^^^
 * The physics described for source assets in the :ref:`heat_physics_source` section applies to the heat producer.

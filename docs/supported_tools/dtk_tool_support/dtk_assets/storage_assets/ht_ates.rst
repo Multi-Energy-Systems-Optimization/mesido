@@ -77,7 +77,7 @@ front end and their interpretation and use by the optimizer.
      - \-
    * - Cost Information
      - Investment Costs
-     - CAPEX: Once-off cost linked to the size (charge/discharged heat flow) of the asset
+     - CAPEX: Once-off cost linked to the size (max charge/discharge rate) of the asset
      - EUR/MW or EUR/kW
      - Required
      - \-
@@ -89,19 +89,19 @@ front end and their interpretation and use by the optimizer.
      - \-
    * - Cost Information
      - Variable Operational Costs
-     - OPEX: cost linked to heat produced over time
+     - OPEX: cost linked to charge/discharged heat flow over time
      - EUR/MWh
      - Required
      - \-
    * - Cost Information
      - Fixed Maintenance Costs
-     - OPEX: Cost per year linked to the size (heat produced) of the asset
+     - OPEX: Cost per year linked to the size (max charge/discharge rate) of the asset
      - EUR/MW/yr or EUR/kW/yr
      - Optional
      - \-
    * - Cost Information
      - Fixed Operational Costs
-     - OPEX: Cost per year linked to the size (heat produced) of the asset
+     - OPEX: Cost per year linked to the size (max charge/discharge rate) of the asset
      - EUR/MW/yr or EUR/kW/yr
      - Optional
      - \-
