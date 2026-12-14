@@ -7,8 +7,6 @@ import numpy as np
 
 from rtctools.optimization.single_pass_goal_programming_mixin import Goal
 
-from mesido.pycml.component_library.milp.heat import heat_demand
-
 logger = logging.getLogger("mesido")
 logger.setLevel(logging.INFO)
 

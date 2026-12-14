@@ -1,6 +1,5 @@
-import logging
-
 import esdl
+
 from mesido.demand_profile_alternative import DemandProfileAlternative
 from mesido.esdl.esdl_mixin import ESDLMixin
 from mesido.esdl.esdl_parser import ESDLFileParser
