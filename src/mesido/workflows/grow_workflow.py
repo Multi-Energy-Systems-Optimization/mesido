@@ -741,7 +741,7 @@ class EndScenarioSizingHeadLoss(EndScenarioSizing):
 
     The minimize_head_losses setting can be set to False as the pumping costs can be included in
     the TCO, it does require a price profile to be added to the electricity carrier, else it should
-     be set to True.
+    be set to True.
     """
 
     def update_heat_network_settings(self):
@@ -866,6 +866,7 @@ def run_end_scenario_sizing_no_heat_losses(
 
     Returns
     -------
+    The solved optimization problem.
 
     """
     import time
@@ -913,6 +914,7 @@ def run_end_scenario_sizing(
 
     Returns
     -------
+    The solved optimization problem.
 
     """
     import time

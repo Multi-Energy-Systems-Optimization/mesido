@@ -24,7 +24,7 @@ Incompressible Flow
 Under incompressible flow assumption the volumetric- and mass flow for every asset should equate to zero.
 
 .. math::
-    :label: eq:Q_balance
+    :label: eq:gas_q_balance
 
     \sum_{i \in I} \dot{V}_i + \dot{V}^a_{consumed} = 0 \;\; \forall a \in A.
 
@@ -63,8 +63,8 @@ and storage assets.
     H^a_{in} - dH = H^a_{out} \;\; \forall a \in A_{pipes}.
 
 Steady-state head losses can be closely modelled with a quadratic relation w.r.t. :math:`\dot{V}`.
-A set of linear inequalities is used, see :numref:`inequalitydH`, to approximate the quadratic curve.
-The general form of the inequalities is given below in :eq:`eq:pipe_head_loss1`-:eq:`eq:pipe_head_loss2`.
+A set of linear inequalities is used, see :numref:`gas_inequalitydh`, to approximate the quadratic curve.
+The general form of the inequalities is given below in :eq:`eq:gas_pipe_head_loss1`-:eq:`eq:gas_pipe_head_loss2`.
 Note that the big M method is used with the flow direction and disconnected integers to allow for
 modelling of bi-directional flow and the ability to disconnect pipes.
 
@@ -83,7 +83,7 @@ Where :math:`(\alpha_j, \beta_j)` are the coefficients and constants of the line
 These inequalities force the head loss to be greater or equal to the approximated quadratic curve.
 Although the constraints by themselves will not guarantee a physically feasible answer, the optimization will in drag the solution to an equality constraint as the objective function will minimize cost which reduces with lower pressure drop.
 
-.. _inequalitydH:
+.. _gas_inequalitydh:
 
 .. figure:: ../images/linearlines.png
     :figwidth: 6.94792in
@@ -107,7 +107,7 @@ Similar as with head loss the hydraulic power, :math:`HP^a`, required to overcom
 
 Here :math:`(c_j, d_j)` are the coefficients and constants of the linear equations used to approximate the quadratic equation.
 
-The method with linear inequalities, as represented above, is only valid when each possible unique flow path route in the network has a control valve to compensate non-physical head loss induced by the optimizer. Alternatively a (piece-wise) linear equality constraint between min and max flow rate can be configured for cases where this assumption is invalid, with the general form represented by :eq:`eq:pipe_head_loss3`-:eq:`eq:pipe_head_loss6`.
+The method with linear inequalities, as represented above, is only valid when each possible unique flow path route in the network has a control valve to compensate non-physical head loss induced by the optimizer. Alternatively a (piece-wise) linear equality constraint between min and max flow rate can be configured for cases where this assumption is invalid, with the general form represented by :eq:`eq:gas_pipe_head_loss3`-:eq:`eq:gas_pipe_head_loss6`.
 
 .. math::
     :label: eq:gas_pipe_head_loss3
@@ -135,7 +135,7 @@ Where :math:`(\alpha_j, \beta_j)` are the coefficients and constants of the line
 Node
 ~~~~
 
-The node conserves the flow with :eq:`eq:Q_balance` and the energy with :eq:`eq:m_balance`.
+The node conserves the flow with :eq:`eq:gas_q_balance` and the energy with :eq:`eq:m_balance`.
 
 The head of all pipes connected to the node must be equal to ensure a hydraulically feasible solution:
 
@@ -154,7 +154,7 @@ Source
 ~~~~~~
 
 The source adds gas mass to the network.
-The volumetric- and mass flow balance is given by :eq:`eq:Q_balance` and :eq:`eq:m_balance` where
+The volumetric- and mass flow balance is given by :eq:`eq:gas_q_balance` and :eq:`eq:m_balance` where
 :math:`\dot{V}^a_{consumed}` and :math:`\dot{m}^a_{consumed}` is equal to the (negative) value of the supplied gas to the network.
 
 A source is modelled with a pump to reach its desired flow rate and head:
@@ -167,7 +167,7 @@ A source is modelled with a pump to reach its desired flow rate and head:
 Demand
 ~~~~~~
 
-A demand extracts gas from the network, defined by :eq:`eq:Q_balance` and :eq:`eq:m_balance` where
+A demand extracts gas from the network, defined by :eq:`eq:gas_q_balance` and :eq:`eq:m_balance` where
 :math:`\dot{V}^a_{consumed}` and :math:`\dot{m}^a_{consumed}` are the consumed gas from the network.
 
 Every demand is modelled with a control valve to regulate its flow. In reality a minimum head loss is often maintained:
@@ -190,14 +190,14 @@ with underground storage like salt caverns.
 network, where the internal losses of the storage are subtracted:
 
 .. math::
-    :label: eq:change_stored_gas
+    :label: eq:gas_change_stored_gas
 
     \dot{m}^{a}_{consumed} =  \sum_{i \in I^a_{in}} \dot{m}^{a}_{i} -  \sum_{i \in I^a_{out}} \dot{m}^{a}_{i} - \dot{m}^{a}_{loss} \;\; \forall a \in A_{storage}.
 
 The consumed mass of the storage assets is equated to the change in stored gas mass, :math:`\dot{m}^{a}_{stored}`:
 
 .. math::
-    :label: eq:stored_gas
+    :label: eq:gas_stored_gas
 
     \dot{m}^{a}_{consumed} = \dot{m}^{a}_{stored} \;\; \forall a \in A_{storage}
 
