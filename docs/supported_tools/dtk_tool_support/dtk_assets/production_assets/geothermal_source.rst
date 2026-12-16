@@ -125,7 +125,7 @@ the `ESDL Energy Data Repository (EDR) <https://edr.hesi.energy/>`_.
 
 Constraints
 ^^^^^^^^^^^
-No asset-specific constraints are currently defined for the heat exchanger.
+No asset-specific constraints are currently defined for the geothermal source.
 
 
 Assumptions
