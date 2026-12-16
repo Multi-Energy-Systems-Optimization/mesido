@@ -1572,7 +1572,6 @@ class HeatPhysicsMixin(
         """
         constraints = []
         parameters = self.parameters(ensemble_member)
-        hn_settings = self.heat_network_settings
         for asset in self.energy_system_components.get(asset_type, []):
             temp_out_profile, sup_carrier_name, temp_out_prof_start_idx, temp_out_prof_end_idx = (
                 self.__get_out_port_carrier_temp_profile(
@@ -1594,23 +1593,33 @@ class HeatPhysicsMixin(
                     temp_out_prof_start_idx : temp_out_prof_end_idx + 1
                 ]
                 heat_out_vector_expected = discharge_vector * cp * rho * temp_out_profile_values
-                ret_temperature = parameters[f"{asset_prefix}.T_return"]
-                if asset_type == "heat_exchanger" and hn_settings["heat_exchanger_bypass"]:
-                    # For HEX secondary side outport with a temperature profile, bypass only on
-                    # timesteps where secondary outlet tempreature is below/equal secondary inlet
-                    # temperature.
-                    bypass_bool = temp_out_profile_values <= ret_temperature
-                    if np.any(bypass_bool):
+                assert np.all(
+                    temp_out_profile_values < parameters[f"{asset_prefix}.T_supply"]
+                    if hydraulic_side == "Primary"
+                    else temp_out_profile_values > parameters[f"{asset_prefix}.T_return"]
+                )
+                if (
+                    asset in self.energy_system_components.get("heat_exchanger", [])
+                    and hydraulic_side == "Secondary"
+                ):
+                    # For HEX secondary side outport with a temperature profile, disconnect HEX
+                    # only on timesteps where secondary outlet tempreature is higher than
+                    # primary inlet temperature.
+                    # We constraint the secondary side of HeatOut to make it equal to
+                    # secondary side of HeatIn to disconnect HEX at those timesteps.
+                    # Secondary_heat becomes 0 (disconnected), when HeatOut is equal to HeatIn,
+                    # due to constraint in heat_four_port.py.
+                    prim_in_temperature = parameters[f"{asset}.Primary.T_supply"]
+                    mask_disconnect = temp_out_profile_values > prim_in_temperature
+                    if np.any(mask_disconnect):
                         heat_in_vector = self.__state_vector_scaled(
                             f"{asset_prefix}.HeatIn.Heat", ensemble_member
                         )
                         expected_terms = [
-                            heat_in_vector[i] if bypass_bool[i] else heat_out_vector_expected[i]
-                            for i in range(len(bypass_bool))
+                            heat_in_vector[i] if mask_disconnect[i] else heat_out_vector_expected[i]
+                            for i in range(len(mask_disconnect))
                         ]
                         heat_out_vector_expected = ca.vertcat(*expected_terms)
-                else:
-                    assert np.all(temp_out_profile_values >= ret_temperature)
                 constraints.append(
                     (
                         (heat_out_vector - heat_out_vector_expected) / heat_nominal,
@@ -3041,62 +3050,65 @@ class HeatPhysicsMixin(
             )
 
             if asset_id in self.energy_system_components.get("heat_exchanger", []):
-                # Note we don't have to add constraints for the case of no temperature options,
-                # as that check is done in the esdl_heat_model
-                # Check that secondary supply temperature is lower than that of the primary side
-                if len(supply_temperatures_prim) > 0:
-                    for t_sup_prim in supply_temperatures_prim:
-                        sup_prim_t_is_selected = self.state(f"{sup_carrier_prim}_{t_sup_prim}")
-                        if len(supply_temperatures_sec) == 0:
-                            t_sup_sec = parameters[f"{asset_id}.Secondary.T_supply"]
-                            big_m = 2.0 * t_sup_sec
-                            constraints.append(
-                                (
-                                    (
-                                        t_sup_prim
-                                        - t_sup_sec
-                                        + (is_disabled + (1.0 - sup_prim_t_is_selected)) * big_m
-                                    ),
-                                    0.0,
-                                    np.inf,
-                                )
-                            )
-                        else:
-                            for t_sup_sec in supply_temperatures_sec:
-                                sup_sec_t_is_selected = self.state(f"{sup_carrier_sec}_{t_sup_sec}")
+                if temp_sec_out_profile is None:
+                    # Note we don't have to add constraints for the case of no temperature options,
+                    # as that check is done in the esdl_heat_model
+                    # Check that secondary supply temperature is lower than that of the primary side
+                    if len(supply_temperatures_prim) > 0:
+                        for t_sup_prim in supply_temperatures_prim:
+                            sup_prim_t_is_selected = self.state(f"{sup_carrier_prim}_{t_sup_prim}")
+                            if len(supply_temperatures_sec) == 0:
+                                t_sup_sec = parameters[f"{asset_id}.Secondary.T_supply"]
                                 big_m = 2.0 * t_sup_sec
                                 constraints.append(
                                     (
                                         (
                                             t_sup_prim
                                             - t_sup_sec
-                                            + (
-                                                is_disabled
-                                                + (1.0 - sup_prim_t_is_selected)
-                                                + (1.0 - sup_sec_t_is_selected)
-                                            )
-                                            * big_m
+                                            + (is_disabled + (1.0 - sup_prim_t_is_selected)) * big_m
                                         ),
                                         0.0,
                                         np.inf,
                                     )
                                 )
-                elif len(supply_temperatures_sec) > 0 and len(supply_temperatures_prim) == 0:
-                    for t_sup_sec in supply_temperatures_sec:
-                        sup_sec_t_is_selected = self.state(f"{sup_carrier_sec}_{t_sup_sec}")
-                        t_sup_prim = parameters[f"{asset_id}.Primary.T_supply"]
-                        big_m = 2.0 * t_sup_sec
-                        constraints.append(
-                            (
+                            else:
+                                for t_sup_sec in supply_temperatures_sec:
+                                    sup_sec_t_is_selected = self.state(
+                                        f"{sup_carrier_sec}_{t_sup_sec}"
+                                    )
+                                    big_m = 2.0 * t_sup_sec
+                                    constraints.append(
+                                        (
+                                            (
+                                                t_sup_prim
+                                                - t_sup_sec
+                                                + (
+                                                    is_disabled
+                                                    + (1.0 - sup_prim_t_is_selected)
+                                                    + (1.0 - sup_sec_t_is_selected)
+                                                )
+                                                * big_m
+                                            ),
+                                            0.0,
+                                            np.inf,
+                                        )
+                                    )
+                    elif len(supply_temperatures_sec) > 0 and len(supply_temperatures_prim) == 0:
+                        for t_sup_sec in supply_temperatures_sec:
+                            sup_sec_t_is_selected = self.state(f"{sup_carrier_sec}_{t_sup_sec}")
+                            t_sup_prim = parameters[f"{asset_id}.Primary.T_supply"]
+                            big_m = 2.0 * t_sup_sec
+                            constraints.append(
                                 (
-                                    t_sup_prim
-                                    - t_sup_sec
-                                    + (is_disabled + (1.0 - sup_sec_t_is_selected)) * big_m
-                                ),
-                                0.0,
-                                np.inf,
+                                    (
+                                        t_sup_prim
+                                        - t_sup_sec
+                                        + (is_disabled + (1.0 - sup_sec_t_is_selected)) * big_m
+                                    ),
+                                    0.0,
+                                    np.inf,
+                                )
                             )
-                        )
                 # The check that the chosen return temperature on the primary side is not lower
                 # than that of the secondary side
                 if len(return_temperatures_prim) > 0:
@@ -3167,8 +3179,10 @@ class HeatPhysicsMixin(
         ensemble_member : The ensemble member index.
         """
         # TODO: Cater for the heat exchanger temperature profile of the carrier linked to
-        #  secondary supply when the carrier linked to secondary return has a temperature
-        #  regime and heat_exchanger_bypass is True.
+        #  secondary supply when heat_exchanger_bypass is True.
+        # TODO: Cater for the heat exchanger temperature profile of the carrier linked to
+        #  secondary supply when the carrier linked to primary supply has a temperature
+        #  regime
         constraints = []
         constraints.extend(
             self.__base_heat_to_discharge_variable_temp_constraints(

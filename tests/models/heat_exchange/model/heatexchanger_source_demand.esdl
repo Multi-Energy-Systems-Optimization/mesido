@@ -2,10 +2,10 @@
 <esdl:EnergySystem xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:esdl="http://www.tno.nl/esdl" name="heatexchanger_source_demand" id="0735d19f-39a4-463d-bf28-cf0b28b88bef_with_return_network" description="" esdlVersion="v2207" version="7">
   <energySystemInformation xsi:type="esdl:EnergySystemInformation" id="b7ebaafe-597c-4055-bc88-b47cdfa84e34">
     <carriers xsi:type="esdl:Carriers" id="5d5909a4-18ec-4aa3-a08a-1e9539a20be2">
-      <carrier xsi:type="esdl:HeatCommodity" id="d336e381-ca6f-442e-985e-9f4c2bec1efe" name="heat1" supplyTemperature="90.0"/>
-      <carrier xsi:type="esdl:HeatCommodity" id="72126c73-87e9-4bf6-99cf-d02a6c07010c" name="heat2" supplyTemperature="100.0"/>
+      <carrier xsi:type="esdl:HeatCommodity" id="d336e381-ca6f-442e-985e-9f4c2bec1efe" name="heat1" supplyTemperature="95.0"/>
+      <carrier xsi:type="esdl:HeatCommodity" id="72126c73-87e9-4bf6-99cf-d02a6c07010c" name="heat2" supplyTemperature="70.0"/>
       <carrier xsi:type="esdl:HeatCommodity" id="d336e381-ca6f-442e-985e-9f4c2bec1efe_ret" returnTemperature="50.0" name="heat1_ret"/>
-      <carrier xsi:type="esdl:HeatCommodity" id="72126c73-87e9-4bf6-99cf-d02a6c07010c_ret" returnTemperature="92.0" name="heat2_ret"/>
+      <carrier xsi:type="esdl:HeatCommodity" id="72126c73-87e9-4bf6-99cf-d02a6c07010c_ret" returnTemperature="40.0" name="heat2_ret"/>
     </carriers>
   </energySystemInformation>
   <instance xsi:type="esdl:Instance" name="MultipleCarrierTest" id="82399ebf-5e52-465d-830a-b502d6c1012b">

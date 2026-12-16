@@ -228,6 +228,7 @@ class TestHEX(TestCase):
             def energy_system_options(self):
                 options = super().energy_system_options()
                 options["neglect_pipe_heat_losses"] = False
+
                 return options
 
             def update_heat_network_settings(self):
@@ -320,22 +321,23 @@ class TestHEX(TestCase):
         np.testing.assert_allclose(temp_hex, 60.0)
         np.testing.assert_allclose(temp_hex, temp_prod)
 
-    def test_heat_exchanger_with_warm_temperature_profile_bypass_secondary(self):
+    def test_heat_exchanger_disconnect_with_warm_temperature_profile(self):
         """
         This test is to check the basic physics of a network that includes heat demand,
         heat source and heat exchanger. The warm carrier in the secondary side of the heat
         exchanger has a time varying temperature profile and the pipe heat losses are neglected.
-        The aim is to verify that the heat exchanger is bypassed at the time instances when the
-        secondary side return temperatures are greater than and equal to the secondary side supply
-        temperature profile values.
+        The aim is to verify that the heat exchanger is disconnected at the time instances when
+        the secondary side supply temperature (SecOut) profile values are higher than
+        the primary supply (PrimIn) temperature.
 
         Checks:
         1. energy conservation in the network
         2. heat to discharge
         3. the temperature at the inlet of the warm-carrier pipe connected to the heat exchanger
-           matches the temperature profile specified in the input csv file
-        4. the heat exchanger is bypassed at 2 time steps when return_t >= supply_temp_input
-        5. the heat demand is not matched when the heat exchanger is bypassed
+           matches the temperature profile specified in the input csv file when the heat exchanger
+           is not disconnected.
+        4. the heat exchanger is disconnected at time steps when T_SecOut > T_PrimIn
+        5. the heat demand is not matched when the heat exchanger is disconnected.
         """
         import models.heat_exchange.src.run_heat_exchanger as run_heat_exchanger
         from models.heat_exchange.src.run_heat_exchanger import (
@@ -351,11 +353,6 @@ class TestHEX(TestCase):
                 options["neglect_pipe_heat_losses"] = True
 
                 return options
-
-            def update_heat_network_settings(self):
-                settings = super().update_heat_network_settings()
-                settings["heat_exchanger_bypass"] = True
-                return settings
 
         heat_problem = run_esdl_mesido_optimization(
             HeatProblemNoHeatLoss,
@@ -377,27 +374,28 @@ class TestHEX(TestCase):
         heat_to_discharge_test(heat_problem, results)
 
         # Check the supply temperature profile of the pipe linked to secondary side of
-        # heat exchanger at pipe inlet
+        # heat exchanger at pipe inlet for the time steps when heat exchanger is connected
         supply_temp_input = heat_problem.get_timeseries("heat2.temperature_profile").values
         pipe_temp_calculated = calculate_pipe_port_temperature(pipe_id, "In", results, parameters)
-        flow_mask = np.abs(results[f"{pipe_id}.Q"]) > 1e-9
+        mask_flow = np.abs(results[f"{pipe_id}.Q"]) > 1e-9
         np.testing.assert_array_almost_equal(
-            pipe_temp_calculated[flow_mask],
-            supply_temp_input[flow_mask],
+            pipe_temp_calculated[mask_flow],
+            supply_temp_input[mask_flow],
         )
 
-        # Check that heat exchanger is bypassed at 2 time steps when secondary return
-        # temperature is larger than and equal to the secondary supply temperature
-        return_t = parameters[f"{hex_id}.Secondary.T_return"]
-        bypass_mask = return_t >= supply_temp_input
-        np.testing.assert_equal(sum(bypass_mask), 2)
-        np.testing.assert_equal(flow_mask, ~bypass_mask)
+        # Check that heat exchanger is disconnected at steps when the secondary supply
+        # temperature values are higher than primary supply temperature (occurs at 3 time steps)
+        prim_in_temperature = parameters[f"{hex_id}.Primary.T_supply"]
+        mask_disconnect = supply_temp_input > prim_in_temperature
+        np.testing.assert_equal(sum(mask_disconnect), 3)
+        np.testing.assert_equal(mask_flow, ~mask_disconnect)
 
-        # Check that heat demand is not met only at timesteps when the heat exchanger is bypassed
+        # Check that heat demand is not matched only when the heat exchanger is disconnected
         target = heat_problem.get_timeseries(f"{demand_id}.target_heat_demand").values
         delivered = results[f"{demand_id}.Heat_demand"]
-        np.testing.assert_allclose(delivered[bypass_mask], 0.0)
-        np.testing.assert_allclose(target[~bypass_mask], delivered[~bypass_mask])
+        np.testing.assert_allclose(target, 150000.0)
+        np.testing.assert_allclose(delivered[mask_disconnect], 0.0)
+        np.testing.assert_allclose(target[~mask_disconnect], delivered[~mask_disconnect])
 
 
 class TestHP(TestCase):
