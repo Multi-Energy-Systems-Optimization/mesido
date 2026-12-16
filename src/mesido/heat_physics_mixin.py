@@ -1594,9 +1594,9 @@ class HeatPhysicsMixin(
                 ]
                 heat_out_vector_expected = discharge_vector * cp * rho * temp_out_profile_values
                 assert np.all(
-                    temp_out_profile_values < parameters[f"{asset_prefix}.T_supply"]
+                    temp_out_profile_values <= parameters[f"{asset_prefix}.T_supply"]
                     if hydraulic_side == "Primary"
-                    else temp_out_profile_values > parameters[f"{asset_prefix}.T_return"]
+                    else temp_out_profile_values >= parameters[f"{asset_prefix}.T_return"]
                 )
                 if (
                     asset in self.energy_system_components.get("heat_exchanger", [])
@@ -3178,8 +3178,6 @@ class HeatPhysicsMixin(
         ----------
         ensemble_member : The ensemble member index.
         """
-        # TODO: Cater for the heat exchanger temperature profile of the carrier linked to
-        #  secondary supply when heat_exchanger_bypass is True.
         # TODO: Cater for the heat exchanger temperature profile of the carrier linked to
         #  secondary supply when the carrier linked to primary supply has a temperature
         #  regime
