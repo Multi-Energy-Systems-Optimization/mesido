@@ -24,7 +24,7 @@ General Physics
 For all assets energy conservation should be guaranteed.
 
 .. math::
-    :label: eq:Q_balance
+    :label: eq:elec_power_balance
 
     \sum_{i \in I} \dot{P}_i + \dot{P}^a_{consumed} = 0 \;\; \forall a \in A
 
@@ -73,14 +73,14 @@ Electricity Source
 ~~~~~~~~~~~~~~~~~~
 
 The function of an electricity source is to add electrical power to the network.
-The power balance is given by :eq:`eq:Q_balance` where :math:`\dot{P}_{consumed}` is equal to the
+The power balance is given by :eq:`eq:elec_power_balance` where :math:`\dot{P}_{consumed}` is equal to the
 (negative) produced power of the source.
 
 Electricity Demand
 ~~~~~~~~~~~~~~~~~~
 
 The function of an electricity demand is to subtract electrical power from the network.
-The power balance is given by :eq:`eq:Q_balance` where :math:`\dot{P}_{consumed}` is equal to the
+The power balance is given by :eq:`eq:elec_power_balance` where :math:`\dot{P}_{consumed}` is equal to the
 consumed power of the demand.
 
 Furthermore, demands typically consume their power at a prescribed voltage.
@@ -100,14 +100,14 @@ Batteries are typically used for the storage of electrical energy.
 network, where the internal losses of the storage are subtracted:
 
 .. math::
-    :label: eq:change_stored_gas
+    :label: eq:elec_storage_consumed_power
 
     \dot{P}^{a}_{consumed} =  \sum_{i \in I^a_{in}} \dot{P}^{a}_{i} -  \sum_{i \in I^a_{out}} \dot{P}^{a}_{i} - \dot{P}^{a}_{loss} \;\; \forall a \in A_{storage}.
 
 The consumed power of the storage assets is equated to the change in stored energy, :math:`\dot{P}^{a}_{stored}`:
 
 .. math::
-    :label: eq:stored_gas
+    :label: eq:elec_storage_power_balance
 
     \dot{P}^{a}_{consumed} = \dot{P}^{a}_{stored} \;\; \forall a \in A_{storage}
 

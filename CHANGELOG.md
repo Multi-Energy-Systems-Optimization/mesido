@@ -2,6 +2,7 @@
 
 ## Added
 - A hydraulic power variable is created for heat and cold demands, used when head loss calculations are included.
+- Supported tools section is added to the documentation
 - The energy_system_option 'include_flow_direction_variables' is added to reduce the number of binary flow variables. The binary flow variables are still created if heat losses or headlosses are calculated.
 - TimeSeriesProfile, DataTableProfile, DateTimeProfile and ProfileReference are parsed from esdl.
 - Heat exchanger and heat pump cater supply temperature profile at the secondary side.
