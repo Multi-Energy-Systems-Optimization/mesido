@@ -9,6 +9,8 @@
 ## Changed
 - The energy_system_option 'include_flow_direction_variables' is set to False for stage 1 of the grow_workflow, to reduce the number of binary flow variables.
 - The multi commodity simulator is updated to allow for two methods, optimising by merit order and by minimising the total marginal costs.
+- Update minimum python requirement to 3.11, including other packages (highs, rtc-tools, casadi, pandas and CoolProp)
+- Constrain cumulative asset investments to be non-decreasing over time and not exceed total CAPEX.
 
 ## Fixed
 - xxx

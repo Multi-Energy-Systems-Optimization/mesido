@@ -87,7 +87,7 @@ class TestTopoConstraintsOnPipeDiameterSizingExample(TestCase):
                 )
             np.testing.assert_almost_equal(
                 1.0,
-                np.sum(val for val in class_vars.values()),
+                sum(val for val in class_vars.values()),
                 err_msg=f"Not exactly 1 pipe class selected for {p}",
             )
 

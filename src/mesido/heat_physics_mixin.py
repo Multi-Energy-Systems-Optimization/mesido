@@ -1729,13 +1729,13 @@ class HeatPhysicsMixin(
                     np.where(
                         self.get_timeseries(f"{sup_carrier_name}.temperature_profile").times
                         == self.times()[0]
-                    )[0]
+                    )[0].item()
                 )
                 temp_out_prof_end_idx = int(
                     np.where(
                         self.get_timeseries(f"{sup_carrier_name}.temperature_profile").times
                         == self.times()[-1]
-                    )[0]
+                    )[0].item()
                 )
             except KeyError:
                 pass

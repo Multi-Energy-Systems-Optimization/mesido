@@ -30,11 +30,11 @@ Operating System :: Unix
 Operating System :: MacOS
 """
 
-if sys.version_info < (3, 10):
-    sys.exit(f"Sorry, Python 3.10 to 3.12 is required. You are using {sys.version_info}")
+if sys.version_info < (3, 11):
+    sys.exit(f"Sorry, Python 3.11 to 3.13 is required. You are using {sys.version_info}")
 
-if sys.version_info >= (3, 13):
-    sys.exit(f"Sorry, Python 3.10 to 3.12 is required. You are using {sys.version_info}")
+if sys.version_info >= (3, 14):
+    sys.exit(f"Sorry, Python 3.11 to 3.13 is required. You are using {sys.version_info}")
 
 setup(
     name="mesido",
@@ -58,22 +58,22 @@ setup(
         "influxdb >= 5.3.1",
         "pyecore >= 0.13.2",
         "pymoca >= 0.9.0",
-        "rtc-tools == 2.7.3",
+        "rtc-tools == 2.8.3",
         # setuptools version limitations currently:
         # < 81.0.0 needed for pandapipes (still to be removed)
         # < 82.0.0 needed for pkg_resources (used in rtctools)
         "setuptools <= 80.9.0",
         "pyesdl[profiles] == 26.7.1",
-        "pandas >= 1.3.1, < 2.0",
+        "pandas >= 2.0.0",
         # Keep this in sync with the casadi version bundled by rtctools-highs
         # below (see its release tag, format "highs-<HIGHS_VERSION>-casadi-<CASADI_VERSION>").
-        "casadi == 3.7.2",
-        "rtctools-highs == 0.1.4",
+        "casadi >= 3.8.0",
+        "rtctools-highs == 0.2.0",
         "StrEnum == 0.4.15",
-        "CoolProp==6.6.0",
+        "CoolProp>=7.0.0",
     ],
     include_package_data=True,
-    python_requires=">=3.10,<3.13",  # pandas<2.0 does not provide wheels for 3.13+
+    python_requires=">=3.11,<3.14",
     cmdclass=versioneer.get_cmdclass(),
     entry_points={"rtctools.libraries.modelica": ["library_folder = mesido:modelica"]},
 )
