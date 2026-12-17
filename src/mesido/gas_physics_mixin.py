@@ -59,7 +59,7 @@ class GasPhysicsMixin(
 
         When ``HeadLossOption.LINEARIZED_N_LINES_WEAK_INEQUALITY`` is used, the
         ``maximum_velocity`` needs to be set. The Darcy-Weisbach head loss
-        relationship from :math:`v = 0` until :math:`v = \text{maximum_velocity}`
+        relationship from :math:`v = 0` until :math:`v =` ``maximum_velocity``
         will then be linearized using ``n_linearization`` lines.
 
         When ``HeadLossOption.LINEARIZED_ONE_LINE_EQUALITY`` is used, the wall roughness at

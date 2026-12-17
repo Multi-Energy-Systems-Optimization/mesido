@@ -65,7 +65,7 @@ class HeatPhysicsMixin(
 
         When ``HeadLossOption.LINEARIZED_N_LINES_WEAK_INEQUALITY`` is used, the
         ``maximum_velocity`` needs to be set. The Darcy-Weisbach head loss
-        relationship from :math:`v = 0` until :math:`v = \text{maximum_velocity}`
+        relationship from :math:`v = 0` until :math:`v =` ``maximum_velocity``
         will then be linearized using ``n_linearization`` lines.
 
         When ``HeadLossOption.LINEARIZED_ONE_LINE_EQUALITY`` is used, the wall roughness at
@@ -1886,29 +1886,31 @@ class HeatPhysicsMixin(
         The same discretized temperatures for ATES are used as the ones available at the carrier and
         the pipe connected to the inport to ensure compatibility.
 
-        The relation between the continuous and discrete ates temperature is:
-         ates_temperature (continuous) >= ates_temperature_disc
+                The relation between the continuous and discrete ATES temperatures is
+                ``ates_temperature (continuous) >= ates_temperature_disc``.
+
         The following reasons are key for this choice:
-          - This relation might cause an underestimation of the discrete ates temperature which in
-          turn would result in an underestimation of the temperature and heat loss. However,
-          assuming that the allowable temperature steps are small enough and the stored heat is an
-          important factor, this should not be too big of a difference.
-          - Furthermore, due to the setup of the linearisation of the temperature and heat loss,
-          there will always be over-estimations at those specific temperatures.
-          - Simultaneously there might be an under estimation of the heatloss in the pipe connecting
-           the heat pump and the ATES, however due to the small temperature steps available and the
-            short pipe length between these two, this underestimation should be small.
-          - Since the ATES for the temperature configuration will always be connected to a heat
-          pump, the ates discrete temperature will also affect COP of the heat pump. An
-          underestimation of the temperature will result in a larger temperature lift the heatpump
-          has to provide, thus using more electricity and requiring a larger heatpump capacity.
-          Which will thus result in an over-estimation of the electricity used, an overestimation
-          in the required heat pump capacity (in case of sizing) or even a lower limit on the heat
-          that the heat pump can produce from the ATES.
-          - Finally a lower temperature also results in a lower heat transport capacity of the
-          pipes and a smaller heat extraction at those time steps due to the limit on the volumetric
-           flow in the ATES. This will result in a longer time for the extraction of heat from the
-           ATES to empty it, which will again result in more heat losses.
+            - This relation might cause an underestimation of the discrete ATES temperature, which
+              in turn would result in an underestimation of the temperature and heat loss. However,
+              assuming that the allowable temperature steps are small enough and the stored heat is
+              an important factor, this should not be too big of a difference.
+            - Furthermore, due to the setup of the linearisation of the temperature and heat loss,
+              there will always be over-estimations at those specific temperatures.
+            - Simultaneously, there might be an underestimation of the heat loss in the pipe
+              connecting the heat pump and the ATES. However, due to the small temperature steps
+              available and the short pipe length between these two, this underestimation should be
+              small.
+            - Since the ATES for the temperature configuration will always be connected to a heat
+              pump, the ATES discrete temperature will also affect the COP of the heat pump. An
+              underestimation of the temperature will result in a larger temperature lift the heat
+              pump has to provide, thus using more electricity and requiring a larger heat pump
+              capacity. This will result in an overestimation of the electricity used, the required
+              heat pump capacity (in case of sizing), or even a lower limit on the heat that the
+              heat pump can produce from the ATES.
+            - Finally, a lower temperature also results in a lower heat transport capacity of the
+              pipes and a smaller heat extraction at those time steps due to the limit on the
+              volumetric flow in the ATES. This will result in a longer time for the extraction of
+              heat from the ATES to empty it, which will again result in more heat losses.
 
         During discharging of the ATES, the temperature of the pipe should be the same as the
         discretized temperature of the ATES. During charging the temperature of the carrier/pipe
@@ -3548,13 +3550,14 @@ class HeatPhysicsMixin(
 
     def __storage_hydraulic_power_path_constraints(self, ensemble_member):
         """
-        This function adds hydraulic power and pump power contraints for a storage assets. If the
-        head loss option is not enabled then the hydraulic power and pump power are for forced to
-        0.0 but if the head loss option is enabled then:
+        This function adds hydraulic power and pump power constraints for a storage asset. If the
+        head loss option is not enabled then the hydraulic power and pump power are forced to
+        0.0, but if the head loss option is enabled then:
+
             - The delta hydraulic power is constrained to be equal to f(minimum pressure drop,
-            volumetric flow rate) when the storage is being charged.
-            - The pump power is constrained to be equal the delta hydraulic power when the storage
-            is not being charged.
+              volumetric flow rate) when the storage is being charged.
+            - The pump power is constrained to be equal to the delta hydraulic power when the
+              storage is not being charged.
         """
         constraints = []
 
@@ -3613,13 +3616,12 @@ class HeatPhysicsMixin(
 
     def __sink_hydraulic_power_path_constraints(self, ensemble_member):
         """
-        This function adds hydraulic power and pump power contraints for a storage assets. If the
-        head loss option is not enabled then the hydraulic power and pump power are for forced to
-        0.0 but if the head loss option is enabled then:
+        This function adds hydraulic power and pump power constraints for a sink asset. If the
+        head loss option is not enabled then the hydraulic power and pump power are forced to
+        0.0, but if the head loss option is enabled then:
+
             - The delta hydraulic power is constrained to be equal to f(minimum pressure drop,
-            volumetric flow rate) when the storage is being charged.
-            - The pump power is constrained to be equal the delta hydraulic power when the storage
-            is not being charged.
+              volumetric flow rate).
         """
         constraints = []
 
