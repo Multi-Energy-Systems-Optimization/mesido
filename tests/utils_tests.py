@@ -299,10 +299,22 @@ def heat_to_discharge_test(solution, results, atol=1e-2, rtol=1.0e-4):
             atol=atol,
         )
 
+        # A return pipe colder than the ground warms up, so the ground temperature is the limit.
+        (
+            (_hot_pipe, _hot_pipe_orientation),
+            (cold_pipe, _cold_pipe_orientation),
+        ) = {
+            **solution.energy_system_topology.buffers,
+            **solution.energy_system_topology.ates,
+        }[d]
+        t_ground = solution.parameters(0)[f"{cold_pipe}.T_ground"]
         test.assertTrue(
             expr=all(
                 results[f"{d}.HeatOut.Heat"][indices]
-                >= (results[f"{d}.HeatIn.Q"][indices] * rho * cp * return_t - atol)
+                >= (
+                    results[f"{d}.HeatIn.Q"][indices] * rho * cp * np.maximum(return_t, t_ground)
+                    - atol
+                )
             )
         )
 
