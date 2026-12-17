@@ -65,16 +65,18 @@ class TestAssetIsRealized(TestCase):
         )
         self.assertTrue(np.all(results[f"{pipe_1_id}.Q"][connected] >= minimum_flow - 1e-8))
 
+        tol_cost = 1.0e-3
+        tol_heat = 1.0e-6
         for producer_id in (prod_1_id, prod_2_id):
             # First we test whether the investments made are below cap
-            cap = 2.5e5 + 1.0e-3  # some small tolerance, CBC...
+            cap = 2.5e5 + tol_cost  # some small tolerance, CBC...
             np.testing.assert_allclose(
                 True, np.diff(results[f"{producer_id}__cumulative_investments_made_in_eur"]) <= cap
             )
 
             # Ensure that the cumulative investments are not decreasing unexpectedly
             np.testing.assert_array_less(
-                -1.0e-3, np.diff(results[f"{producer_id}__cumulative_investments_made_in_eur"])
+                -tol_cost, np.diff(results[f"{producer_id}__cumulative_investments_made_in_eur"])
             )
 
             # Investment must cover CAPEX when realized and never exceed total CAPEX.
@@ -87,22 +89,22 @@ class TestAssetIsRealized(TestCase):
             # Investment must cover total CAPEX at every timestep when the producer is realized.
             np.testing.assert_allclose(
                 True,
-                cumulative_investment[realized_indices] >= total_capex - 1.0e-3,
+                cumulative_investment[realized_indices] >= total_capex - tol_cost,
             )
             # Cumulative investment must stay at or below total CAPEX, including before realization.
-            np.testing.assert_allclose(True, cumulative_investment <= total_capex + 1.0e-3)
+            np.testing.assert_allclose(True, cumulative_investment <= total_capex + tol_cost)
 
             # Here we test that the asset is not used until it is actually realized
             not_realized_indices = np.where(
                 np.round(results[f"{producer_id}__asset_is_realized"]) == 0
             )
             np.testing.assert_allclose(
-                results[f"{producer_id}.Heat_source"][not_realized_indices], 0.0, atol=1e-6
+                results[f"{producer_id}.Heat_source"][not_realized_indices], 0.0, atol=tol_heat
             )
 
             # Here we test that the asset is actually used once it is realized
             np.testing.assert_array_less(
-                1, sum(results[f"{producer_id}.Heat_source"][realized_indices] > 1e-6)
+                1, sum(results[f"{producer_id}.Heat_source"][realized_indices] > tol_heat)
             )
 
 
