@@ -23,6 +23,7 @@ class TestAssetIsRealized(TestCase):
 
         Checks:
         - That the investment cap per time step is satisfied
+        - Cumulative investments do not decrease or exceed total CAPEX
         - Check that the total investments actually are sufficient once the asset is realized
         - Check that the asset is not used before the asset_is_realized == 1
         - Check that __flow_direct_var is not created for the heat pipes, but the
@@ -64,47 +65,45 @@ class TestAssetIsRealized(TestCase):
         )
         self.assertTrue(np.all(results[f"{pipe_1_id}.Q"][connected] >= minimum_flow - 1e-8))
 
-        # First we test whether the investments made are below cap
-        cap = 2.5e5 + 1.0e-3  # some small tolerance, CBC...
-        np.testing.assert_allclose(
-            True, np.diff(results[f"{prod_1_id}__cumulative_investments_made_in_eur"]) <= cap
-        )
-        np.testing.assert_allclose(
-            True, np.diff(results[f"{prod_2_id}__cumulative_investments_made_in_eur"]) <= cap
-        )
+        for producer_id in (prod_1_id, prod_2_id):
+            # First we test whether the investments made are below cap
+            cap = 2.5e5 + 1.0e-3  # some small tolerance, CBC...
+            np.testing.assert_allclose(
+                True, np.diff(results[f"{producer_id}__cumulative_investments_made_in_eur"]) <= cap
+            )
 
-        # Now we test if the investments made are greater then the needed investments once the
-        # asset is realized
-        inds_1 = np.where(np.round(results[f"{prod_1_id}__asset_is_realized"]) == 1)
-        np.testing.assert_allclose(
-            True,
-            (
-                results[f"{prod_1_id}__cumulative_investments_made_in_eur"][inds_1]
-                >= results[f"{prod_1_id}__investment_cost"]
-                + results[f"{prod_1_id}__installation_cost"]
-                - 1.0e-3
-            ),
-        )
-        inds_2 = np.where(np.round(results[f"{prod_2_id}__asset_is_realized"]) == 1)
-        np.testing.assert_allclose(
-            True,
-            (
-                results[f"{prod_2_id}__cumulative_investments_made_in_eur"][inds_2]
-                >= results[f"{prod_2_id}__investment_cost"]
-                + results[f"{prod_2_id}__installation_cost"]
-                - 1.0e-3
-            ),
-        )
+            # Ensure that the cumulative investments are not decreasing unexpectedly
+            np.testing.assert_array_less(
+                -1.0e-3, np.diff(results[f"{producer_id}__cumulative_investments_made_in_eur"])
+            )
 
-        # Here we test that the asset is not used until it is actually realized
-        inds_not_1 = np.where(np.round(results[f"{prod_1_id}__asset_is_realized"]) == 0)
-        np.testing.assert_allclose(results[f"{prod_1_id}.Heat_source"][inds_not_1], 0.0, atol=1e-6)
-        inds_not_2 = np.where(np.round(results[f"{prod_2_id}__asset_is_realized"]) == 0)
-        np.testing.assert_allclose(results[f"{prod_2_id}.Heat_source"][inds_not_2], 0.0, atol=1e-6)
+            # Investment must cover CAPEX when realized and never exceed total CAPEX.
+            realized_indices = np.where(np.round(results[f"{producer_id}__asset_is_realized"]) == 1)
+            cumulative_investment = results[f"{producer_id}__cumulative_investments_made_in_eur"]
+            total_capex = (
+                results[f"{producer_id}__investment_cost"]
+                + results[f"{producer_id}__installation_cost"]
+            )
+            # Investment must cover total CAPEX at every timestep when the producer is realized.
+            np.testing.assert_allclose(
+                True,
+                cumulative_investment[realized_indices] >= total_capex - 1.0e-3,
+            )
+            # Cumulative investment must stay at or below total CAPEX, including before realization.
+            np.testing.assert_allclose(True, cumulative_investment <= total_capex + 1.0e-3)
 
-        # Here we test that the asset is actually used once it is realized
-        np.testing.assert_array_less(1, sum(results[f"{prod_1_id}.Heat_source"][inds_1] > 1e-6))
-        np.testing.assert_array_less(1, sum(results[f"{prod_2_id}.Heat_source"][inds_2] > 1e-6))
+            # Here we test that the asset is not used until it is actually realized
+            not_realized_indices = np.where(
+                np.round(results[f"{producer_id}__asset_is_realized"]) == 0
+            )
+            np.testing.assert_allclose(
+                results[f"{producer_id}.Heat_source"][not_realized_indices], 0.0, atol=1e-6
+            )
+
+            # Here we test that the asset is actually used once it is realized
+            np.testing.assert_array_less(
+                1, sum(results[f"{producer_id}.Heat_source"][realized_indices] > 1e-6)
+            )
 
 
 if __name__ == "__main__":

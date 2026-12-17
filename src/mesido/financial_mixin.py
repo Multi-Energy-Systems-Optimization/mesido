@@ -1085,6 +1085,8 @@ class FinancialMixin(
                 if self.variable_nominal(self._asset_investment_cost_map[asset]) > 1.0e2:
                     capex_sym = capex_sym + investment_cost_sym
 
+                # TODO: Check whether asset_is_realized should be Boolean here. If it exceeds 1
+                # for multi-doublet assets, this lower bound conflicts with the CAPEX upper bound.
                 constraints.append(
                     (
                         (
