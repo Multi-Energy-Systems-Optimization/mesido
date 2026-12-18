@@ -44,7 +44,7 @@ class MockESDLProfileReader(ESDLProfileReader):
         profiles = pd.read_csv(
             self._mock_profiles_csv,
             index_col="DateTime",
-            date_parser=lambda x: pd.to_datetime(x).tz_convert(datetime.timezone.utc),
+            parse_dates=["DateTime"],
         )
         return profiles[profile.id]
 

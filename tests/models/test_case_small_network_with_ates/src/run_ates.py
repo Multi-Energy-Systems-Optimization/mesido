@@ -231,7 +231,7 @@ class HeatProblemPlacingOverTime(HeatProblem):
             constraints.append((inv_made[0] / nominal, 0.0, 200000.0 / nominal))
             for i in range(1, len(self.times())):
                 constraints.append(
-                    (((inv_made[i] - inv_made[i - 1]) * nominal - inv_cap) / nominal, -np.inf, 0.0)
+                    (((inv_made[i] - inv_made[i - 1]) - inv_cap) / nominal, -np.inf, 0.0)
                 )
 
         # to avoid ates in short problem
@@ -253,7 +253,7 @@ class HeatProblemPlacingOverTime(HeatProblem):
         -------
         The shortened times.
         """
-        return super().times(variable)[:25]
+        return super().times(variable)
 
 
 class HeatProblemSetPoints(

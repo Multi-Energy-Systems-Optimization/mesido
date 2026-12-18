@@ -1131,7 +1131,7 @@ class ScenarioOutput:
                     *self.energy_system_components.get("ates", []),
                     *self.energy_system_components.get("geothermal", []),
                 ]:
-                    asset.aggregationCount = int(results[f"{asset_id}_aggregation_count"])
+                    asset.aggregationCount = int(results[f"{asset_id}_aggregation_count"].item())
                 elif asset_id in self.energy_system_components.get("heat_buffer", []):
                     asset.capacity = max_size
                     asset.volume = max_size / (

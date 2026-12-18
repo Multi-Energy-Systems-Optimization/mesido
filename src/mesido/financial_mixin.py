@@ -1085,6 +1085,8 @@ class FinancialMixin(
                 if self.variable_nominal(self._asset_investment_cost_map[asset]) > 1.0e2:
                     capex_sym = capex_sym + investment_cost_sym
 
+                # TODO: Check whether asset_is_realized should be Boolean here. If it exceeds 1
+                # for multi-doublet assets, this lower bound conflicts with the CAPEX upper bound.
                 constraints.append(
                     (
                         (
@@ -1095,6 +1097,13 @@ class FinancialMixin(
                         / nominal,
                         0.0,
                         np.inf,
+                    )
+                )
+                constraints.append(
+                    (
+                        (cumulative_investments_made - capex_sym) / nominal,
+                        -np.inf,
+                        0.0,
                     )
                 )
 
@@ -1231,6 +1240,19 @@ class FinancialMixin(
                             big_m,
                         )
                     )
+        elif options["include_asset_is_realized"] and not options["yearly_investments"]:
+            for asset in [
+                asset_name
+                for asset_name_list in self.energy_system_components.values()
+                for asset_name in asset_name_list
+            ]:
+                if asset in self.excluded_assets:
+                    continue
+                var_name = self.__cumulative_investments_made_in_eur_map[asset]
+                inv_made = self.__state_vector_scaled(var_name, ensemble_member)
+                nominal = self.variable_nominal(var_name)
+                for i in range(1, len(self.times())):
+                    constraints.append(((inv_made[i] - inv_made[i - 1]) / nominal, 0.0, np.inf))
 
         return constraints
 
