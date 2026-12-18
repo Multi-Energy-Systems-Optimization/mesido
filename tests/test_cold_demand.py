@@ -21,6 +21,7 @@ import pandas as pd
 from utils_test_scaling import create_log_list_scaling
 
 from utils_tests import (
+    calculate_pipe_port_temperature,
     cost_calculation_test,
     demand_matching_test,
     energy_conservation_test,
@@ -29,26 +30,6 @@ from utils_tests import (
 
 logger = logging.getLogger("mesido")
 logger.setLevel(logging.INFO)
-
-
-def _calculate_pipe_port_temperature(pipe_id: str, pipe_port: str, results: dict, parameters: dict):
-    """
-    Calculate pipe temperature at port (i.e. outlet or inlet ) from heat flow and volumetric flow.
-
-    Parameters
-    ----------
-    pipe_id : Id of the pipe
-    pipe_port : Port of the pipe ("In" or "Out")
-    results : Results dictionary from the optimization
-    parameters : Parameters dictionary from the solution
-
-    """
-    heat_flow_out = results[f"{pipe_id}.Heat{pipe_port}.Heat"]
-    vol_flow = results[f"{pipe_id}.Heat{pipe_port}.Q"]
-    cp = parameters[f"{pipe_id}.cp"]
-    rho = parameters[f"{pipe_id}.rho"]
-    pipe_temp = heat_flow_out / (cp * rho * vol_flow)
-    return pipe_temp
 
 
 class TestColdHeat(TestCase):
@@ -172,9 +153,7 @@ class TestColdHeat(TestCase):
 
         # Check the supply temperature profile of the pipe linked to cold demand at pipe inlet
         supply_temp_input = heat_problem.get_timeseries("LT.temperature_profile").values
-        pipe1_temp_calculated = _calculate_pipe_port_temperature(
-            pipe1_id, "In", results, parameters
-        )
+        pipe1_temp_calculated = calculate_pipe_port_temperature(pipe1_id, "In", results, parameters)
         np.testing.assert_array_almost_equal(pipe1_temp_calculated, supply_temp_input)
 
     def test_airco(self):

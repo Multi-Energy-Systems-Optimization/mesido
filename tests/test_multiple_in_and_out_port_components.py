@@ -8,7 +8,12 @@ from mesido.util import run_esdl_mesido_optimization
 
 import numpy as np
 
-from utils_tests import demand_matching_test, energy_conservation_test, heat_to_discharge_test
+from utils_tests import (
+    calculate_pipe_port_temperature,
+    demand_matching_test,
+    energy_conservation_test,
+    heat_to_discharge_test,
+)
 
 
 class TestHEX(TestCase):
@@ -316,6 +321,82 @@ class TestHEX(TestCase):
         np.testing.assert_allclose(temp_hex, 60.0)
         np.testing.assert_allclose(temp_hex, temp_prod)
 
+    def test_heat_exchanger_disconnect_with_warm_temperature_profile(self):
+        """
+        This test is to check the basic physics of a network that includes heat demand,
+        heat source and heat exchanger. The warm carrier in the secondary side of the heat
+        exchanger has a time varying temperature profile and the pipe heat losses are neglected.
+        The aim is to verify that the heat exchanger is disconnected at the time instances when
+        the secondary side supply temperature (SecOut) profile values are higher than
+        the primary supply (PrimIn) temperature.
+
+        Checks:
+        1. energy conservation in the network
+        2. heat to discharge
+        3. the temperature at the inlet of the warm-carrier pipe connected to the heat exchanger
+           matches the temperature profile specified in the input csv file when the heat exchanger
+           is not disconnected.
+        4. the heat exchanger is disconnected at time steps when T_SecOut > T_PrimIn
+        5. the heat demand is not matched when the heat exchanger is disconnected.
+        """
+        import models.heat_exchange.src.run_heat_exchanger as run_heat_exchanger
+        from models.heat_exchange.src.run_heat_exchanger import (
+            HeatProblem,
+        )
+
+        base_folder = Path(run_heat_exchanger.__file__).resolve().parent.parent
+
+        class HeatProblemNoHeatLoss(HeatProblem):
+
+            def energy_system_options(self):
+                options = super().energy_system_options()
+                options["neglect_pipe_heat_losses"] = True
+
+                return options
+
+        heat_problem = run_esdl_mesido_optimization(
+            HeatProblemNoHeatLoss,
+            base_folder=base_folder,
+            esdl_file_name="heatexchanger_source_demand.esdl",
+            esdl_parser=ESDLFileParser,
+            profile_reader=ProfileReaderFromFile,
+            input_timeseries_file="timeseries_with_warm_temp_profile.csv",
+        )
+        results = heat_problem.extract_results()
+        parameters = heat_problem.parameters(0)
+        name_to_id_map = heat_problem.esdl_asset_name_to_id_map
+
+        pipe_id = name_to_id_map["Pipe_408e"]
+        hex_id = name_to_id_map["HeatExchange_39ed"]
+        demand_id = name_to_id_map["HeatingDemand_18aa"]
+
+        energy_conservation_test(heat_problem, results)
+        heat_to_discharge_test(heat_problem, results)
+
+        # Check the supply temperature profile of the pipe linked to secondary side of
+        # heat exchanger at pipe inlet for the time steps when heat exchanger is connected
+        supply_temp_input = heat_problem.get_timeseries("heat2.temperature_profile").values
+        pipe_temp_calculated = calculate_pipe_port_temperature(pipe_id, "In", results, parameters)
+        mask_flow = np.abs(results[f"{pipe_id}.Q"]) > 1e-9
+        np.testing.assert_array_almost_equal(
+            pipe_temp_calculated[mask_flow],
+            supply_temp_input[mask_flow],
+        )
+
+        # Check that heat exchanger is disconnected at steps when the secondary supply
+        # temperature values are higher than primary supply temperature (occurs at 3 time steps)
+        prim_in_temperature = parameters[f"{hex_id}.Primary.T_supply"]
+        mask_disconnect = supply_temp_input > prim_in_temperature
+        np.testing.assert_equal(sum(mask_disconnect), 3)
+        np.testing.assert_equal(mask_flow, ~mask_disconnect)
+
+        # Check that heat demand is not matched only when the heat exchanger is disconnected
+        target = heat_problem.get_timeseries(f"{demand_id}.target_heat_demand").values
+        delivered = results[f"{demand_id}.Heat_demand"]
+        np.testing.assert_allclose(target, 150000.0)
+        np.testing.assert_allclose(delivered[mask_disconnect], 0.0)
+        np.testing.assert_allclose(target[~mask_disconnect], delivered[~mask_disconnect])
+
 
 class TestHP(TestCase):
     def test_heat_pump(self):
@@ -425,6 +506,59 @@ class TestHP(TestCase):
                     solution.bounds()[f"{hp_id}.Heat_flow"][1],
                     solution.esdl_assets[key].attributes["power"],
                 )
+
+    def test_heat_pump_with_warm_temperature_profile(self):
+        """
+        This test is to check the basic physics of a network that includes heat demand,
+        heat sources and heatpump. The warm carrier in the secondary side of the heat pump
+        has a time varying temperature profile and the pipe heat losses are neglected.
+        The aim is to verify that the heat pump asset correctly accounts for
+        the varying warm carrier temperature in the secondary side.
+
+        Checks:
+        1. demand is matched
+        2. energy conservation in the network
+        3. heat to discharge
+        4. the temperature at the inlet of the warm-carrier pipe connected to the heat pump
+           matches the temperature profile specified in the input csv file
+        """
+
+        import models.heatpump.src.run_heat_pump as run_heat_pump
+        from models.heatpump.src.run_heat_pump import (
+            HeatProblem,
+        )
+
+        base_folder = Path(run_heat_pump.__file__).resolve().parent.parent
+
+        class HeatProblemNoHeatLoss(HeatProblem):
+
+            def energy_system_options(self):
+                options = super().energy_system_options()
+                options["neglect_pipe_heat_losses"] = True
+                return options
+
+        heat_problem = run_esdl_mesido_optimization(
+            HeatProblemNoHeatLoss,
+            base_folder=base_folder,
+            esdl_file_name="heatpump_source_demand.esdl",
+            esdl_parser=ESDLFileParser,
+            profile_reader=ProfileReaderFromFile,
+            input_timeseries_file="timeseries_with_warm_temp_profile.csv",
+        )
+        results = heat_problem.extract_results()
+        parameters = heat_problem.parameters(0)
+        name_to_id_map = heat_problem.esdl_asset_name_to_id_map
+
+        demand_matching_test(heat_problem, results)
+        energy_conservation_test(heat_problem, results)
+        heat_to_discharge_test(heat_problem, results)
+
+        # Check the supply temperature profile of the pipe linked to secondary side of
+        # heat pump at pipe inlet
+        pipe_id = name_to_id_map["Pipe_408e"]
+        supply_temp_input = heat_problem.get_timeseries("heat2.temperature_profile").values
+        pipe_temp_calculated = calculate_pipe_port_temperature(pipe_id, "In", results, parameters)
+        np.testing.assert_array_almost_equal(pipe_temp_calculated, supply_temp_input)
 
 
 class Buffer(TestCase):

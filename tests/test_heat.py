@@ -8,7 +8,12 @@ from mesido.util import run_esdl_mesido_optimization
 
 import numpy as np
 
-from utils_tests import demand_matching_test, energy_conservation_test, heat_to_discharge_test
+from utils_tests import (
+    calculate_pipe_port_temperature,
+    demand_matching_test,
+    energy_conservation_test,
+    heat_to_discharge_test,
+)
 
 
 class TestHeat(TestCase):
@@ -210,18 +215,19 @@ class TestHeat(TestCase):
 
         results = case.extract_results()
         parameters = case.parameters(0)
+        name_to_id_map = case.esdl_asset_name_to_id_map
+
+        pipe1_id = name_to_id_map["Pipe1"]
 
         demand_matching_test(case, results)
         energy_conservation_test(case, results)
         heat_to_discharge_test(case, results)
 
-        heat_flow_out_pipe1 = results["Pipe1.HeatOut.Heat"]
-        vol_flow_pipe1 = results["Pipe1.HeatIn.Q"]
-        cp = parameters["Pipe1.cp"]
-        rho = parameters["Pipe1.rho"]
-        temp_pipe1 = heat_flow_out_pipe1 / (cp * rho * vol_flow_pipe1)
-        temp_input_prof = case.get_timeseries("heat.temperature_profile").values
-        np.testing.assert_array_almost_equal(temp_pipe1, temp_input_prof)
+        supply_temp_input = case.get_timeseries("heat.temperature_profile").values
+        pipe1_temp_calculated = calculate_pipe_port_temperature(
+            pipe1_id, "Out", results, parameters
+        )
+        np.testing.assert_array_almost_equal(pipe1_temp_calculated, supply_temp_input)
 
         case = run_esdl_mesido_optimization(
             SourcePipeSinkNoHeatLoss,
@@ -234,18 +240,19 @@ class TestHeat(TestCase):
 
         results = case.extract_results()
         parameters = case.parameters(0)
+        name_to_id_map = case.esdl_asset_name_to_id_map
+
+        pipe1_id = name_to_id_map["Pipe1"]
 
         demand_matching_test(case, results)
         energy_conservation_test(case, results)
         heat_to_discharge_test(case, results)
 
-        heat_flow_out_pipe1 = results["Pipe1.HeatOut.Heat"]
-        vol_flow_pipe1 = results["Pipe1.HeatIn.Q"]
-        cp = parameters["Pipe1.cp"]
-        rho = parameters["Pipe1.rho"]
-        temp_pipe1 = heat_flow_out_pipe1 / (cp * rho * vol_flow_pipe1)
-        temp_input_prof = case.get_timeseries("heat.temperature_profile").values
-        np.testing.assert_array_almost_equal(temp_pipe1, temp_input_prof)
+        supply_temp_input = case.get_timeseries("heat.temperature_profile").values
+        pipe1_temp_calculated = calculate_pipe_port_temperature(
+            pipe1_id, "Out", results, parameters
+        )
+        np.testing.assert_array_almost_equal(pipe1_temp_calculated, supply_temp_input)
 
 
 class TestHeatSourceTemperature(TestCase):
