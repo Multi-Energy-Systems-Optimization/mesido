@@ -10,6 +10,7 @@ from typing import Dict
 from mesido.esdl.esdl_additional_vars_mixin import ESDLAdditionalVarsMixin
 from mesido.esdl.esdl_mixin import DBAccessType, ESDLMixin
 from mesido.head_loss_class import HeadLossOption
+from mesido.pipe_class import PipeClass
 from mesido.potential_errors import reset_potential_errors
 from mesido.techno_economic_mixin import TechnoEconomicMixin
 from mesido.workflows.goals.minimize_tco_goal import MinimizeTCO
@@ -760,8 +761,8 @@ class SettingsStaged:
     """
     Additional settings to be used when a staged approach should be implemented.
     Staged approach currently entails 2 stages:
-    1. optimisation without heat losses and thus a much smaller MIPgap (in solver options) is used
-    to ensure the bounds set for the second stage are not limiting the optimal solution
+    1. optimisation without heat losses, using alternating pipe sizes and the largest available
+    size, with a smaller MIP gap (in solver options)
     2. optimisation including heat losses with updated boolean bounds (smaller range) of asset
     sizes and flow directions.
     """
@@ -782,6 +783,8 @@ class SettingsStaged:
         self._stage = stage
         self._total_stages = total_stages
         self.__boolean_bounds = boolean_bounds
+        self._full_stage_one_pipe_classes = {}
+        self.__reduce_pipe_classes = False
 
         # Initialization order is intentional:
         # - Stage attributes must be set before parent initialization so stage-dependent
@@ -794,6 +797,23 @@ class SettingsStaged:
 
         if self._stage == 2 and priorities_output:
             self._priorities_output = priorities_output
+
+    def read(self):
+        super().read()
+        # ESDL preprocessing must see the full catalogue when limiting connected pipes.
+        self.__reduce_pipe_classes = self._stage == 1 and self._total_stages == 2
+
+    def pipe_classes(self, pipe: str) -> list[PipeClass]:
+        pipe_classes = super().pipe_classes(pipe)
+        if not self.__reduce_pipe_classes:
+            return pipe_classes
+
+        self._full_stage_one_pipe_classes[pipe] = list(pipe_classes)
+        nonzero_classes = [c for c in pipe_classes if c.inner_diameter > 0.0]
+        selected = set(nonzero_classes[::2])
+        if nonzero_classes:
+            selected.add(max(nonzero_classes, key=lambda c: c.inner_diameter))
+        return [c for c in pipe_classes if c.inner_diameter == 0.0 or c in selected]
 
     def update_heat_network_settings(self):
         settings = super().update_heat_network_settings()
@@ -848,6 +868,28 @@ class EndScenarioSizingHeadLossDiscountedStaged(
     pass
 
 
+def _stage_two_pipe_class_bounds(solution, results):
+    """Limit stage 2 using neighbours in the full stage 1 pipe catalogue."""
+    boolean_bounds = {}
+    for pipe, selected_classes in solution.get_pipe_class_map().items():
+        full_classes = solution._full_stage_one_pipe_classes[pipe]
+        chosen = [c for c, name in selected_classes.items() if round(abs(results[name][0])) == 1]
+        if len(chosen) != 1:
+            raise ValueError(f"Expected one selected pipe class for {pipe}, found {len(chosen)}")
+
+        selected_index = full_classes.index(chosen[0])
+        example_var = next(iter(selected_classes.values()))
+        prefix, separator, _ = example_var.rpartition("__hn_pipe_class_")
+        if not separator:
+            raise ValueError(f"Unexpected pipe class variable name: {example_var}")
+
+        for index, pipe_class in enumerate(full_classes):
+            var_name = f"{prefix}{separator}{pipe_class.name}"
+            allowed = selected_index - 1 <= index <= selected_index + 2
+            boolean_bounds[var_name] = (0.0, float(allowed))
+    return boolean_bounds
+
+
 def run_end_scenario_sizing_no_heat_losses(
     end_scenario_problem_class,
     solver_class=SolverHIGHS,
@@ -899,12 +941,13 @@ def run_end_scenario_sizing(
     """
     This function is used to run end_scenario_sizing problem. There are a few variations of the
     same basic class. The main functionality this function adds is the staged approach, where
-    we first solve without heat_losses, to then solve the same problem with milp losses but
-    constraining the problem to only allow for the earlier found pipe classes and one size up.
+    we first solve without heat losses using alternating pipe sizes and the largest available
+    size. We then solve with milp losses, allowing the selected pipe class, one size smaller,
+    and two sizes larger from the full pipe catalogue.
 
     This staged approach is done to speed up the problem, as the problem without milp losses is
     much faster as it avoids inequality big_m constraints for the milp to discharge on pipes. The
-    one size up possibility is to avoid infeasibilities in compensating for the milp losses.
+    larger sizes help avoid infeasibilities when compensating for the milp losses.
 
     Parameters
     ----------
@@ -941,35 +984,7 @@ def run_end_scenario_sizing(
         parameters = solution.parameters(0)
         bounds = solution.bounds()
 
-        # We give bounds for stage 2 by allowing two DN sizes larger and one smaller than what was
-        # found in the stage 1 optimization.
-        # Assumptions:
-        # - The fist pipe class in the list of pipe_classes is pipe DN none
-        pc_map = solution.get_pipe_class_map()  # if disconnectable and not connected to source
-        for pipe_classes in pc_map.values():
-            v_prev = 0.0
-            v_prev_2 = 0.0
-            previous_var_name = None
-            first_pipe_class = True
-            for var_name in pipe_classes.values():
-                v = round(abs(results[var_name][0]))
-                if first_pipe_class and v == 1.0:
-                    boolean_bounds[var_name] = (0.0, v)
-                elif v == 1.0:
-                    boolean_bounds[var_name] = (0.0, v)
-                elif v_prev == 1.0 or v_prev_2 == 1.0:  # This allows two DNs larger
-                    boolean_bounds[var_name] = (0.0, 1.0)
-                else:
-                    boolean_bounds[var_name] = (v, v)
-                # This allows for 1 DN size smaller than the one found in stage 1.
-                if v == 1.0 and previous_var_name is not None:
-                    boolean_bounds[previous_var_name] = (0.0, 1.0)
-
-                v_prev_2 = v_prev
-                v_prev = v
-                previous_var_name = var_name
-
-                first_pipe_class = False
+        boolean_bounds.update(_stage_two_pipe_class_bounds(solution, results))
 
         producer_input_timeseries = False
         for asset in [
