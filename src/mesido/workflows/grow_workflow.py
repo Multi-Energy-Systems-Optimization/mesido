@@ -419,12 +419,34 @@ class EndScenarioSizing(
         # The idea behind the two timelines is that the optimizer can make the OPEX vs CAPEX
         # trade-offs
 
-        goals.append(MinimizeTCO(priority=2, number_of_years=self._number_of_years))
+        goals.append(
+            MinimizeTCO(
+                priority=2,
+                number_of_years=self._number_of_years,
+                minimum_tco=getattr(self, "_minimum_tco", None),
+            )
+        )
 
         return goals
 
     def constraints(self, ensemble_member):
         constraints = super().constraints(ensemble_member)
+
+        minimum_tco = getattr(self, "_minimum_tco", None)
+        if minimum_tco is not None:
+            tco_goal = next(
+                goal
+                for goal in self.goals()
+                if isinstance(goal, MinimizeTCO) and goal.priority == 2
+            )
+            constraints.append(
+                (
+                    (tco_goal.function(self, ensemble_member) - tco_goal.minimum_tco) /
+                    tco_goal.function_nominal,
+                    0.0,
+                    np.inf,
+                )
+            )
 
         for a in self.energy_system_components.get("ates", []):
             if a not in self.energy_system_components.get("low_temperature_ates", []):
@@ -775,6 +797,7 @@ class SettingsStaged:
         total_stages=None,
         boolean_bounds: list = None,
         priorities_output: list = None,
+        minimum_tco: float = None,
         *args,
         **kwargs,
     ):
@@ -782,6 +805,7 @@ class SettingsStaged:
         self._stage = stage
         self._total_stages = total_stages
         self.__boolean_bounds = boolean_bounds
+        self._minimum_tco = minimum_tco
 
         # Initialization order is intentional:
         # - Stage attributes must be set before parent initialization so stage-dependent
@@ -848,6 +872,38 @@ class EndScenarioSizingHeadLossDiscountedStaged(
     pass
 
 
+def _stage_one_minimum_tco(solution):
+    """Convert the stage-1 scaled objective and MIP gap to cost units."""
+    tco_goal = next(
+        goal for goal in solution.goals() if isinstance(goal, MinimizeTCO) and goal.priority == 2
+    )
+    priority_result = next(
+        result for result in solution._priorities_output if result[0] == 2 and result[2]
+    )
+    mip_gap = priority_result[4].get("mip_gap")
+    if not isinstance(mip_gap, (int, float)) or not np.isfinite(mip_gap) or mip_gap < 0:
+        options = solution.solver_options()
+        solver = options["solver"]
+        gap_option = {
+            "highs": "mip_rel_gap",
+            "gurobi": "MIPgap",
+            "cplex": "CPX_PARAM_EPGAP",
+        }.get(solver)
+        solver_settings = options.get(solver) or {}
+        mip_gap = solver_settings.get(gap_option)
+        if not isinstance(mip_gap, (int, float)) or not np.isfinite(mip_gap) or mip_gap < 0:
+            raise ValueError(
+                f"Stage 1 TCO has no valid reported or configured MIP gap for solver {solver!r}"
+            )
+        logger.warning(
+            "Stage 1 TCO solver did not report a valid MIP gap; using configured %s=%s. "
+            "The configured tolerance may not reflect the achieved gap.",
+            gap_option,
+            mip_gap,
+        )
+    return priority_result[3] * tco_goal.function_nominal * (1.0 - mip_gap)
+
+
 def run_end_scenario_sizing_no_heat_losses(
     end_scenario_problem_class,
     solver_class=SolverHIGHS,
@@ -905,6 +961,8 @@ def run_end_scenario_sizing(
     This staged approach is done to speed up the problem, as the problem without milp losses is
     much faster as it avoids inequality big_m constraints for the milp to discharge on pipes. The
     one size up possibility is to avoid infeasibilities in compensating for the milp losses.
+    Stage 2 also enforces a TCO lower bound equal to the stage-1 TCO multiplied by
+    one minus the achieved stage-1 MIP gap, or the configured solver tolerance if unavailable.
 
     Parameters
     ----------
@@ -921,6 +979,7 @@ def run_end_scenario_sizing(
 
     boolean_bounds = {}
     priorities_output = []
+    stage_2_kwargs = {}
 
     start_time = time.time()
     is_staged_optim_and_settings = staged_pipe_optimization and issubclass(
@@ -936,6 +995,7 @@ def run_end_scenario_sizing(
         )
         # Error checking
         check_solver_succes_grow_problem(solution)
+        stage_2_kwargs["minimum_tco"] = _stage_one_minimum_tco(solution)
 
         results = solution.extract_results()
         parameters = solution.parameters(0)
@@ -1053,6 +1113,7 @@ def run_end_scenario_sizing(
         total_stages=2,
         boolean_bounds=boolean_bounds,
         priorities_output=priorities_output,
+        **stage_2_kwargs,
         **kwargs,
     )
 
@@ -1075,6 +1136,7 @@ def run_end_scenario_sizing(
                 total_stages=2,
                 boolean_bounds=boolean_bounds,
                 priorities_output=priorities_output,
+                **stage_2_kwargs,
                 **kwargs,
             )
 

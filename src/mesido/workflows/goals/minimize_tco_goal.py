@@ -24,6 +24,7 @@ class MinimizeTCO(Goal):
         priority: int = 2,
         number_of_years: float = 25.0,
         custom_asset_type_maps: Optional[Dict[str, Set[str]]] = None,
+        minimum_tco: Optional[float] = None,
     ):
         """
         Initialize the MinimizeTCO goal.
@@ -31,10 +32,13 @@ class MinimizeTCO(Goal):
         Args:
             priority (int): The priority of this goal.
             number_of_years (float): The number of years over which to calculate the costs.
+            minimum_tco (float, optional): Minimum cost, in cost units. The workflow
+                enforces this using a separate constraint.
         """
         self.priority = priority
         self.number_of_years = number_of_years
         self.function_nominal = 1.0e6
+        self.minimum_tco = minimum_tco
 
         default_asset_type_maps = {
             "operational": {

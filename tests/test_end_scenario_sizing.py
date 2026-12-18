@@ -79,6 +79,12 @@ class TestEndScenarioSizing(TestCase):
         )
         results = solution.extract_results()
 
+        stage_1_tco = solution._priorities_output[1]
+        minimum_tco = stage_1_tco[3] * 1.0e6 * (1.0 - stage_1_tco[4]["mip_gap"])
+        tco_goal = next(goal for goal in solution.goals() if goal.priority == 2)
+        np.testing.assert_allclose(tco_goal.minimum_tco, minimum_tco)
+        assert solution.objective_value * tco_goal.function_nominal >= minimum_tco - 1.0e-3
+
         demand_matching_test(solution, results)
         heat_to_discharge_test(solution, results)
         energy_conservation_test(solution, results)
@@ -247,6 +253,13 @@ class TestEndScenarioSizing(TestCase):
         )
 
         results = solution_staged.extract_results()
+
+        stage_1_tco = solution_staged._priorities_output[1]
+        minimum_tco = stage_1_tco[3] * 1.0e6 * (1.0 - stage_1_tco[4]["mip_gap"])
+        tco_goal = next(goal for goal in solution_staged.goals() if goal.priority == 2)
+        assert minimum_tco > 0.0
+        np.testing.assert_allclose(tco_goal.minimum_tco, minimum_tco)
+        assert solution_staged.objective_value * tco_goal.function_nominal >= minimum_tco - 1.0e-3
 
         name_to_id_map = solution_staged.esdl_asset_name_to_id_map
         hp_1_id = name_to_id_map["HeatProducer_1"]
